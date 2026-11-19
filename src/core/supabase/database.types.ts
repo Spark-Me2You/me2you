@@ -18,6 +18,9 @@ export type Database = {
         Row: {
           created_at: string
           equipped_garment_id: string | null
+          garment_relative_x: number
+          garment_relative_y: number
+          garment_scale: number
           org_id: string
           relative_x: number
           relative_y: number
@@ -30,6 +33,9 @@ export type Database = {
         Insert: {
           created_at?: string
           equipped_garment_id?: string | null
+          garment_relative_x?: number
+          garment_relative_y?: number
+          garment_scale?: number
           org_id: string
           relative_x?: number
           relative_y?: number
@@ -41,6 +47,9 @@ export type Database = {
         Update: {
           created_at?: string
           equipped_garment_id?: string | null
+          garment_relative_x?: number
+          garment_relative_y?: number
+          garment_scale?: number
           org_id?: string
           relative_x?: number
           relative_y?: number
