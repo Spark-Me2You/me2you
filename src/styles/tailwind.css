@@ -2,7 +2,7 @@
  * Tailwind entry. Preflight resets element defaults (box-sizing, margins,
  * headings, buttons); app-wide defaults live in @layer base below.
  */
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Jersey+10&family=Averia+Libre:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Pixelify+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Jersey+10&family=Averia+Libre:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Pixelify+Sans:wght@400;500;600;700&family=Rye&display=swap');
 
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);

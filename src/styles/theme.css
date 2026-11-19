@@ -291,3 +291,29 @@
     50% { box-shadow: 0 0 0 6px rgba(228, 72, 5, 0.3); }
   }
 }
+
+/* Bounty (kiosk game) and the phone's "my bounties" page: a western wanted poster. */
+@theme {
+  --color-parchment: #f3e2b8; /* wanted poster paper */
+  --color-parchment-dark: #d9bf86; /* poster edges, aged stains */
+  --color-wanted-ink: #3b2412; /* poster text and frame */
+  --color-wanted-red: #a3261a; /* "WANTED" stamp, accept button */
+  --color-desert: #c8743a; /* kiosk sunset background */
+
+  --font-western: "Rye", serif; /* games only: the WANTED title */
+
+  --animate-poster-slam: poster-slam 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-reel-glow: reel-glow 900ms ease-in-out infinite;
+
+  /* The poster drops in big and lands slightly tilted. The tilt lives in the
+     keyframe, so don't put a rotate utility on the same element. */
+  @keyframes poster-slam {
+    0% { opacity: 0; transform: scale(1.6) rotate(-8deg); }
+    60% { opacity: 1; transform: scale(0.96) rotate(-1deg); }
+    100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+  }
+  @keyframes reel-glow {
+    0%, 100% { box-shadow: 0 0 0 6px rgba(163, 38, 26, 0.6); }
+    50% { box-shadow: 0 0 0 14px rgba(163, 38, 26, 0.25); }
+  }
+}

@@ -35,6 +35,20 @@ Claims a Gumball Slice win (a claim token with `payload.type = 'candy_reward'`) 
 
 **Errors:** 400 (bad body / not a candy token), 401, 403 (no user row or wrong org), 404, 409 (already claimed, or round already claimed), 410 (expired), 422 (round doesn't meet the win rule), 500.
 
+### `accept-bounty`
+
+Accepts a Bounty game wanted poster (a claim token with `payload.type = 'bounty'`, `payload.data = { game_id, target_id, question_id, question_text }`) for the signed-in user. All logic runs in one transaction in `public.accept_bounty()` (`033_bounties.sql`): token checks, confirming the target is a public user in the same org, rejecting a self-target or a second open bounty on the same person (these leave the token unclaimed so the player can spin again), claiming the token and creating the `bounty` row. `execute-claim` refuses bounty tokens.
+
+Catching and answering don't use an edge function: the phone calls the `catch_bounty()` (target only) and `record_bounty_answer()` (hunter only) RPCs directly.
+
+**Authentication Required:** Regular user session JWT
+
+**Request:** `POST { "token_id": "<uuid>" }`
+
+**Success Response (200):** `{ "success": true, "token_id", "payload" }` with `payload.data = { status: 'accepted', bounty_id, target_name, question_text }`.
+
+**Errors:** 400 (bad body / not a bounty token / missing target or question), 401, 403 (no user row or wrong org), 404 (token not found, or target gone/private), 409 (already claimed, self-target, or duplicate open bounty), 410 (expired), 500.
+
 ### `candy-desk`
 
 The front-desk Google Sheet's endpoint (`scripts/candy-desk-sheet/`). Lists an organization's candy vouchers for the sheet, and redeems or un-redeems one when staff change its status. Logic lives in `candy_desk_vouchers()` and `set_candy_voucher_redeemed()` (`026_candy_desk.sql`); un-redeeming is only allowed within 15 minutes of redeeming.

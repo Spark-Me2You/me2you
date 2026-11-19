@@ -2,6 +2,8 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import type { Html5Qrcode } from 'html5-qrcode';
 
 const CLAIM_TOKEN_PATTERN = /\/claim\/([0-9a-f-]{36})(?:[?#].*)?$/;
+// A Bounty hunter's catch code (bountyService.catchUrl), scanned by the target.
+const BOUNTY_CATCH_PATTERN = /\/user\/bounties\/catch\/([0-9a-f-]{36})(?:[?#].*)?$/;
 
 /**
  * html5-qrcode's stop() throws synchronously (a string, not a rejected
@@ -26,6 +28,8 @@ interface UseClaimScannerOptions {
    * like opening the QR link (message compose, drawing, candy, ...).
    */
   onScan: (tokenId: string) => void;
+  /** Called instead of onScan for a Bounty catch code, with the bounty id. */
+  onCatchScan?: (bountyId: string) => void;
 }
 
 interface UseClaimScannerResult {
@@ -35,7 +39,7 @@ interface UseClaimScannerResult {
   stop: () => Promise<void>;
 }
 
-export function useClaimScanner({ elementId, onScan }: UseClaimScannerOptions): UseClaimScannerResult {
+export function useClaimScanner({ elementId, onScan, onCatchScan }: UseClaimScannerOptions): UseClaimScannerResult {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,9 +49,11 @@ export function useClaimScanner({ elementId, onScan }: UseClaimScannerOptions): 
   // can tell it was cancelled (closed early, or StrictMode's double mount).
   const runIdRef = useRef(0);
   const onScanRef = useRef(onScan);
+  const onCatchScanRef = useRef(onCatchScan);
   useEffect(() => {
     onScanRef.current = onScan;
-  }, [onScan]);
+    onCatchScanRef.current = onCatchScan;
+  }, [onScan, onCatchScan]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -90,14 +96,16 @@ export function useClaimScanner({ elementId, onScan }: UseClaimScannerOptions): 
         { fps: 10, qrbox: { width: 250, height: 250 } },
         async (decodedText: string) => {
           const match = decodedText.match(CLAIM_TOKEN_PATTERN);
-          if (!match || handled) return;
+          const catchMatch = onCatchScanRef.current ? decodedText.match(BOUNTY_CATCH_PATTERN) : null;
+          if ((!match && !catchMatch) || handled) return;
           handled = true;
 
           await safeStop(scanner);
           if (scannerRef.current === scanner) scannerRef.current = null;
           if (!isCurrent()) return;
           setIsScanning(false);
-          onScanRef.current(match[1]);
+          if (catchMatch) onCatchScanRef.current?.(catchMatch[1]);
+          else if (match) onScanRef.current(match[1]);
         },
         undefined,
       );

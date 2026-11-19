@@ -16,6 +16,8 @@ export function ClaimScanner({ onClose }: ClaimScannerProps) {
     // Same route as opening the QR link, so every claim type (message
     // compose, drawing, candy) is handled in one place.
     onScan: (tokenId) => navigate(`/claim/${tokenId}`),
+    // The target of a Bounty scanning the hunter's catch code.
+    onCatchScan: (bountyId) => navigate(`/user/bounties/catch/${bountyId}`),
   });
 
   useEffect(() => {

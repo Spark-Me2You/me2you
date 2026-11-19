@@ -42,6 +42,7 @@ export function ClaimPage() {
     // buckets is a storage op that can't live in a Postgres trigger.
     // Message claims show a compose UI instead of auto-executing.
     // Candy reward claims go through claim-candy-reward (voucher + daily cap).
+    // Bounty claims go through accept-bounty (self-target + duplicate checks).
     (async () => {
       try {
         const { data: token } = await supabase
@@ -71,6 +72,13 @@ export function ClaimPage() {
           } else {
             navigate('/claim/success', { state: { payload: result.payload }, replace: true });
           }
+          return;
+        }
+
+        if (payloadType === 'bounty') {
+          const result = await claimService.acceptBounty(tokenId);
+          const bountyId = (result.payload.data as { bounty_id?: string }).bounty_id;
+          navigate('/user/bounties', { state: { justAcceptedId: bountyId }, replace: true });
           return;
         }
 

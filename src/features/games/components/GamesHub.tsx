@@ -52,6 +52,9 @@ const GAME_BUTTON_GUMBALL = GAME_BUTTON_GLASS.replace(
   "bg-[rgba(255,255,255,0.13)]",
   "bg-[rgba(228,5,172,0.22)]",
 ).replace("hover:bg-[rgba(255,255,255,0.2)]", "hover:bg-[rgba(228,5,172,0.32)]");
+// Bounty: a parchment wanted poster.
+const GAME_BUTTON_BOUNTY =
+  "rounded-[18px] border-[6px] border-solid border-wanted-ink bg-parchment px-10 py-8 shadow-[0_10px_0_rgba(0,0,0,0.35)] bg-[image:radial-gradient(ellipse_at_center,transparent_55%,var(--color-parchment-dark)_100%)] hover:[transform:translateY(-8px)] active:[transform:translateY(-4px)] max-[900px]:px-7 max-[900px]:py-6";
 const GUMBALL_IMG = "box-border border-[5px] border-solid border-white";
 const GUMBALL_COLORS = ["bg-[#e405ac]", "bg-[#58e7f7]", "bg-[rgba(228,72,5,0.93)]", "bg-[rgba(113,5,228,0.93)]"];
 
@@ -71,15 +74,26 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
         {GAMES_REGISTRY.map((game) => {
           const isDrawIt = game.id === "drawit";
           const isGumball = game.id === "gumballslice";
+          const isBounty = game.id === "bounty";
+          const buttonStyle = isDrawIt
+            ? GAME_BUTTON_DRAWIT
+            : isGumball
+              ? GAME_BUTTON_GUMBALL
+              : isBounty
+                ? GAME_BUTTON_BOUNTY
+                : GAME_BUTTON_GLASS;
           return (
             <button
               key={game.id}
               data-game-id={game.id}
-              className={`${GAME_BUTTON} ${isDrawIt ? GAME_BUTTON_DRAWIT : isGumball ? GAME_BUTTON_GUMBALL : GAME_BUTTON_GLASS}`}
+              className={`${GAME_BUTTON} ${buttonStyle}`}
               style={isDrawIt ? ({ "--paintbrush": `url(${paintbrush})` } as React.CSSProperties) : undefined}
               onClick={() => onSelectGame(game.id)}
             >
-              {!isDrawIt && (
+              {isBounty && (
+                <span className="relative z-10 font-western text-[clamp(40px,4vw,64px)] leading-none tracking-[0.08em] text-wanted-red">WANTED</span>
+              )}
+              {!isDrawIt && !isBounty && (
                 <>
                   {/* Decorative green bars */}
                   {!isGumball && BARS.map((pos) => <div key={pos} className={`${BAR} ${pos}`} />)}
@@ -97,14 +111,18 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
               {/* Game content */}
               <h2
                 className={`relative z-10 m-0 font-jersey text-center text-[clamp(60px,6vw,100px)] leading-none font-normal tracking-[12px] ${
-                  isDrawIt ? "text-[#111] [text-shadow:4px_4px_0_rgba(0,0,0,0.15)]" : "text-white [text-shadow:0px_4px_16px_rgba(0,0,0,0.4)]"
+                  isDrawIt
+                    ? "text-[#111] [text-shadow:4px_4px_0_rgba(0,0,0,0.15)]"
+                    : isBounty
+                      ? "text-wanted-ink"
+                      : "text-white [text-shadow:0px_4px_16px_rgba(0,0,0,0.4)]"
                 }`}
               >
                 {game.name}
               </h2>
               <p
                 className={`relative z-10 m-0 font-jersey text-[clamp(24px,3vw,36px)] leading-none font-normal tracking-[6px] ${
-                  isDrawIt ? "text-[#333]" : "text-white [text-shadow:0px_2px_8px_rgba(0,0,0,0.3)]"
+                  isDrawIt ? "text-[#333]" : isBounty ? "text-wanted-ink" : "text-white [text-shadow:0px_2px_8px_rgba(0,0,0,0.3)]"
                 }`}
               >
                 {game.description}

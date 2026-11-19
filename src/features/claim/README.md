@@ -251,3 +251,16 @@ Token expiry is enforced at query time (`expires_at > now()`) and in `execute-cl
 4. Optionally add your icon key to the `ICON_MAP` in `ClaimSuccessPage.tsx` if you want a custom emoji
 
 No changes to migrations, edge functions, or the claim service are needed.
+
+---
+
+## Claim types with their own edge function
+
+Most payload types go through `execute-claim`. Two need server-side logic in the same transaction as the claim, so `ClaimPage` routes them to a dedicated function and `execute-claim` rejects them:
+
+| `payload.type` | Edge function | Database function | Notes |
+|---|---|---|---|
+| `candy_reward` | `claim-candy-reward` | `issue_candy_voucher` (025) | Win-rule re-check, daily cap, voucher |
+| `bounty` | `accept-bounty` | `accept_bounty` (033) | Rejects a self-target or a duplicate open bounty without using up the token, then creates the `bounty` row. `payload.data`: `{ game_id, target_id, question_id, question_text }` |
+
+The Bounty game also has a second QR: the hunter's **catch code** (`/user/bounties/catch/:bountyId`), which the target scans. It isn't a claim token. `useClaimScanner` recognizes it through the optional `onCatchScan` callback.

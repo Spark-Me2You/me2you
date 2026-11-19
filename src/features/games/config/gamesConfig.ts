@@ -7,6 +7,7 @@ import type { GameDefinition } from "../types/game";
 import { FlapFlapLauncher } from "../components/FlapFlapLauncher";
 import { DrawItGame } from "../drawit/components/DrawItGame";
 import { GumballSliceGame } from "../gumballslice/components/GumballSliceGame";
+import { BountyGame } from "../bounty/components/BountyGame";
 
 export const GAMES_REGISTRY: GameDefinition[] = [
   {
@@ -26,5 +27,11 @@ export const GAMES_REGISTRY: GameDefinition[] = [
     name: "Gumball Slice",
     description: "Slice the candy, dodge the broccoli!",
     component: GumballSliceGame,
+  },
+  {
+    id: "bounty",
+    name: "Bounty",
+    description: "Get a wanted poster, then hunt them down IRL!",
+    component: BountyGame,
   },
 ];

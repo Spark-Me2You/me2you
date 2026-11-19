@@ -81,9 +81,11 @@ This is a React + Vite + TypeScript SPA backed by Supabase (PostgreSQL, Auth, St
 | `/user` | public | `UserLandingPage` |
 | `/user/profile` | user | `UserProfileView` |
 | `/user/gallery` | user | `UserGalleryPage` |
-| `/user/games` | user | `UserGamesPage` (links to scores, candy) |
+| `/user/games` | user | `UserGamesPage` (links to scores, candy, bounties) |
 | `/user/game-scores` | user | `UserGameScoresPage` |
 | `/user/customize` | user | `CustomizeAvatarView` |
+| `/user/bounties` | user | `UserBountiesPage` |
+| `/user/bounties/catch/:bountyId` | user | `BountyCatchPage` (target scans the hunter's catch code) |
 | `/user/messages` | user | `MessagesView` |
 | `/register` | public | `RegistrationPage` |
 | `/login` | public | `AdminLoginPage` |
@@ -137,6 +139,7 @@ Games are registered in `config/gamesConfig.ts` via `GAMES_REGISTRY` — add new
 |---|---|---|
 | `flapflap/` (1P) + `flapflap2p/` (2P) | Arm-flap pose detection (`useArmFlap`) via `usePoseDetection`; 2P assigns players per camera half (`assignPlayers.ts`, `SplitCameraPanel`) | `FlapFlapEngine.ts`, `FlapFlap2PEngine.ts` |
 | `drawit/` | Pinch-to-paint on canvas; daily word prompt | `DrawingCanvas.tsx` |
+| `bounty/` | Cursor clicks only (DOM, no Pixi): a spin reel lands on a random user with a photo, shows a wanted poster + question, and the player accepts with a claim QR. The hunt happens IRL: the target scans the hunter's catch code on `/user/bounties` | `BountyGame.tsx`, pure logic in `logic/` |
 
 The registry entry for FlapFlap is `components/FlapFlapLauncher`, a 1P/2P mode-select that renders either game.
 
@@ -147,13 +150,14 @@ Game input hooks read from `cursorStateRef` (the live ref from `useCvCursorEnabl
 - `mint-kiosk-session` — verifies admin auth, scopes kiosk JWT to an org, returns tokens
 - `generate-registration-qr` / `verify-registration-token` — QR-code registration handshake
 - `generate-claim-token` / `execute-claim` / `claim-drawing` / `claim-message` — drawing and message claim flows
+- `accept-bounty` — Bounty game: turns a `bounty` claim token into a `bounty` row via `accept_bounty()` (no self-targets, one open bounty per hunter/target pair)
 - `claim-candy-reward` — Gumball Slice wins: issues a candy voucher (1 per user per day) via `issue_candy_voucher()`
 - `candy-desk` — the front-desk Google Sheet's endpoint (shared-secret header, no JWT): lists vouchers and redeems/un-redeems them. Sheet script + setup: `scripts/candy-desk-sheet/`
 - `delete-user-account` / `delete-user-images` — account deletion helpers
 
 ### Database (`supabase/migrations/`)
 
-Sequential numbered migrations (001–026). Current schema includes: `users`, `admin`, `organization`, `image` (profile + gesture photos), `game_score`, `drawings`, claim tokens, `accessories`, `messages`, `candy_voucher` + `reward_config`. RLS policies scope kiosk reads by `auth.jwt() -> 'app_metadata' ->> 'org_id'`.
+Sequential numbered migrations (001–026). Current schema includes: `users`, `admin`, `organization`, `image` (profile + gesture photos), `game_score`, `drawings`, claim tokens, `accessories`, `messages`, `candy_voucher` + `reward_config`, `bounty` (033). RLS policies scope kiosk reads by `auth.jwt() -> 'app_metadata' ->> 'org_id'`.
 
 ### CV Gesture System
 
