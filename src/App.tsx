@@ -12,6 +12,7 @@ import {
   UserProfileView,
   UserGalleryPage,
   UserGameScoresPage,
+  UserGamesPage,
   UserCandyPage,
   CustomizeAvatarView,
 } from "@/features/user";
@@ -63,6 +64,16 @@ function App() {
           element={
             <UserProtectedRoute>
               <UserGalleryPage />
+            </UserProtectedRoute>
+          }
+        />
+
+        {/* User-only route: Games home (scores, candy) */}
+        <Route
+          path="/user/games"
+          element={
+            <UserProtectedRoute>
+              <UserGamesPage />
             </UserProtectedRoute>
           }
         />

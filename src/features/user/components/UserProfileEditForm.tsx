@@ -21,6 +21,9 @@ const HINT = 'font-jersey text-[14px]';
 const ACTION_BTN =
   'flex-1 cursor-pointer rounded-[14px] p-3 font-jersey tracking-[1px] lowercase [transition:background_0.2s,transform_0.1s] active:enabled:[transform:scale(0.98)] disabled:cursor-not-allowed disabled:opacity-60';
 
+const PHOTO_BTN =
+  'flex-1 cursor-pointer rounded-[12px] border-2 border-solid border-[#e44805] bg-[rgba(228,72,5,0.1)] px-3 py-[10px] font-jersey text-[19px] tracking-[1px] text-[#e44805] lowercase [transition:background_0.2s,transform_0.1s] hover:enabled:bg-[rgba(228,72,5,0.2)] active:enabled:[transform:scale(0.98)] disabled:cursor-not-allowed disabled:opacity-60';
+
 interface UserProfileEditFormProps {
   initialData: ProfileWithImage;
   gestureImageUrl?: string | null;
@@ -29,6 +32,7 @@ interface UserProfileEditFormProps {
   onSave: (data: UpdateProfileInput) => Promise<void>;
   onCancel: () => void;
   onChangePhoto: () => void;
+  onCustomizeAvatar: () => void;
   isSubmitting: boolean;
   error: string | null;
 }
@@ -41,6 +45,7 @@ export const UserProfileEditForm: React.FC<UserProfileEditFormProps> = ({
   onSave,
   onCancel,
   onChangePhoto,
+  onCustomizeAvatar,
   isSubmitting,
   error,
 }) => {
@@ -140,14 +145,24 @@ export const UserProfileEditForm: React.FC<UserProfileEditFormProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onChangePhoto}
-            disabled={isSubmitting}
-            className="mx-auto mb-2 block cursor-pointer rounded-[12px] border-2 border-solid border-[#e44805] bg-[rgba(228,72,5,0.1)] px-5 py-[10px] font-jersey text-[20px] tracking-[1px] text-[#e44805] lowercase [transition:background_0.2s,transform_0.1s] hover:enabled:bg-[rgba(228,72,5,0.2)] active:enabled:[transform:scale(0.98)] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            change photo
-          </button>
+          <div className="mb-2 flex gap-2">
+            <button
+              type="button"
+              onClick={onChangePhoto}
+              disabled={isSubmitting}
+              className={PHOTO_BTN}
+            >
+              change photo
+            </button>
+            <button
+              type="button"
+              onClick={onCustomizeAvatar}
+              disabled={isSubmitting}
+              className={PHOTO_BTN}
+            >
+              customize avatar
+            </button>
+          </div>
           <p className="m-0 mb-5 text-center font-jersey text-[14px] text-[#777] italic">
             changing your photo also regenerates your bobblehead
           </p>

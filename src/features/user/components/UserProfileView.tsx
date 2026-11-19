@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/core/auth";
 import { profileService } from "@/features/profile-editor/services/profileService";
 import type {
@@ -27,12 +27,18 @@ const TAB_ACTIVE = "bg-[#e44805] text-white";
 const TAB_IDLE = "bg-[rgba(228,72,5,0.08)] text-[#e44805] hover:bg-[rgba(228,72,5,0.15)]";
 const BTN =
   "cursor-pointer rounded-[14px] font-jersey tracking-[1px] lowercase [transition:background_0.2s,transform_0.1s] active:[transform:scale(0.98)]";
-const OUTLINE_BTN = `${BTN} border-2 border-solid px-[10px] py-4 text-[18px]`;
+// Hierarchy: one primary action (edit profile), four equal secondary actions,
+// then quiet text links for account stuff.
+const PRIMARY_BTN = `${BTN} w-full border-0 bg-[#e44805] px-[14px] py-5 text-[26px] tracking-[2px] text-white shadow-[0_4px_0_#b8360a] hover:bg-[#c53d04]`;
+const SECONDARY_BTN = `${BTN} border-2 border-solid border-[#e44805] bg-[rgba(255,255,255,0.75)] px-[10px] py-4 text-[19px] text-[#e44805] hover:bg-white`;
+const TEXT_LINK =
+  "cursor-pointer border-0 bg-transparent p-2 font-jersey text-[17px] tracking-[1px] text-[#666] lowercase underline-offset-4 hover:underline";
 const FIELD_WRAPPER =
   "relative py-[6px] before:absolute before:top-[10px] before:left-[-6px] before:z-[2] before:h-[10px] before:w-[40px] before:rotate-[-25deg] before:rounded-[2px] before:bg-[rgba(220,210,60,0.8)] after:absolute after:right-[-6px] after:bottom-[10px] after:z-[2] after:h-[10px] after:w-[40px] after:rotate-[-18deg] after:rounded-[2px] after:bg-[rgba(220,210,60,0.8)]";
 
 export const UserProfileView: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { signOut, setUserProfile, session } = useAuth();
   const currentUserId = session?.user.id ?? null;
 
@@ -45,7 +51,12 @@ export const UserProfileView: React.FC = () => {
     () => profileCache.getAccessorySettings(currentUserId) ?? DEFAULT_ACCESSORY_SETTINGS,
   );
   const [isLoading, setIsLoading] = useState(() => profileCache.getProfile(currentUserId) === null);
-  const [mode, setMode] = useState<"view" | "edit">("view");
+  // Edit mode lives in history state too, so coming back from "customize
+  // avatar" (opened from the edit screen) lands on the edit screen again.
+  const [mode, setMode] = useState<"view" | "edit">(
+    () => ((location.state as { mode?: string } | null)?.mode === "edit" ? "edit" : "view"),
+  );
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -169,6 +180,16 @@ export const UserProfileView: React.FC = () => {
     return ++saveRequestIdRef.current;
   }, []);
 
+  const openEdit = () => {
+    setMode("edit");
+    navigate(location.pathname, { replace: true, state: { mode: "edit" } });
+  };
+
+  const closeEdit = () => {
+    setMode("view");
+    navigate(location.pathname, { replace: true, state: null });
+  };
+
   const handleSaveProfile = async (data: UpdateProfileInput) => {
     if (!profileData) return;
 
@@ -201,7 +222,7 @@ export const UserProfileView: React.FC = () => {
           profile: updated,
         };
       });
-      setMode("view");
+      closeEdit();
     } catch (e) {
       if (!mountedRef.current || requestNum !== saveRequestIdRef.current) {
         return;
@@ -351,10 +372,11 @@ export const UserProfileView: React.FC = () => {
           bobbleheadLandmarks={profileData.bobbleheadLandmarks}
           onSave={handleSaveProfile}
           onCancel={() => {
-            setMode("view");
+            closeEdit();
             setSaveError(null);
           }}
           onChangePhoto={() => setIsPhotoModalOpen(true)}
+          onCustomizeAvatar={() => navigate("/user/customize")}
           isSubmitting={isSaving}
           error={saveError}
         />
@@ -520,88 +542,80 @@ export const UserProfileView: React.FC = () => {
 
             {saveError && <p className="m-0 mb-3 text-center font-jersey text-[15px] text-[#d32f2f]">{saveError}</p>}
 
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                className={`${OUTLINE_BTN} border-[#2e7d32] bg-[rgba(46,125,50,0.1)] text-[#2e7d32] hover:bg-[rgba(46,125,50,0.2)]`}
-                onClick={() => setIsScannerOpen(true)}
-              >
+            <button onClick={openEdit} className={`${PRIMARY_BTN} mb-4`}>
+              edit profile
+            </button>
+
+            <div className="mb-6 grid grid-cols-2 gap-2">
+              <button type="button" className={SECONDARY_BTN} onClick={() => setIsScannerOpen(true)}>
                 scan a code
               </button>
-              <button
-                onClick={() => navigate("/user/game-scores")}
-                className={`${OUTLINE_BTN} border-[#1e88e5] bg-[rgba(30,136,229,0.1)] text-[#1e88e5] hover:bg-[rgba(30,136,229,0.2)]`}
-              >
-                game scores
+              <button type="button" className={SECONDARY_BTN} onClick={() => navigate("/user/games")}>
+                games
               </button>
-              <button
-                onClick={() => navigate("/user/gallery")}
-                className={`${OUTLINE_BTN} border-[#e91e63] bg-[rgba(233,30,99,0.1)] text-[#e91e63] hover:bg-[rgba(233,30,99,0.2)]`}
-              >
-                my drawings
-              </button>
-              <button
-                onClick={() => navigate("/user/messages")}
-                className={`${OUTLINE_BTN} border-[#7b1fa2] bg-[rgba(123,31,162,0.1)] text-[#7b1fa2] hover:bg-[rgba(123,31,162,0.2)]`}
-              >
+              <button type="button" className={SECONDARY_BTN} onClick={() => navigate("/user/messages")}>
                 messages
               </button>
-            </div>
-
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <button
-                onClick={() => navigate("/user/customize")}
-                className={`${BTN} col-span-full border-2 border-solid border-[#7105e4] bg-[rgba(113,5,228,0.08)] px-[14px] py-5 text-[20px] text-[#7105e4] hover:bg-[rgba(113,5,228,0.16)]`}
-              >
-                customize avatar
-              </button>
-              <button
-                onClick={() => navigate("/user/candy")}
-                className={`${OUTLINE_BTN} col-span-full border-[#e44805] bg-[rgba(228,72,5,0.1)] text-[#e44805] hover:bg-[rgba(228,72,5,0.2)]`}
-              >
-                my candy
+              <button type="button" className={SECONDARY_BTN} onClick={() => navigate("/user/gallery")}>
+                my drawings
               </button>
             </div>
 
-            <div className="mb-2 flex gap-2">
-              <button
-                onClick={() => setMode("edit")}
-                className={`${BTN} flex-2 border-2 border-solid border-[#e44805] bg-[#e44805] px-[14px] py-5 text-[22px] text-white hover:bg-[#c53d04]`}
-              >
-                edit profile
-              </button>
-              <button onClick={handleSignOut} className={`${BTN} flex-1 border-0 bg-[#d32f2f] px-[14px] py-5 text-[20px] text-white hover:bg-[#b71c1c]`}>
+            <div className="flex items-center justify-center gap-2">
+              <button type="button" className={TEXT_LINK} onClick={handleSignOut}>
                 sign out
               </button>
+              <span className="text-[#999]" aria-hidden="true">·</span>
+              <button
+                type="button"
+                className={TEXT_LINK}
+                aria-expanded={isSettingsOpen}
+                onClick={() => {
+                  setIsSettingsOpen((open) => !open);
+                  setIsConfirmingDelete(false);
+                  setDeleteError(null);
+                }}
+              >
+                settings {isSettingsOpen ? "▴" : "▾"}
+              </button>
             </div>
 
-            {isConfirmingDelete ? (
-              <div className="mt-0 flex gap-2">
-                <button
-                  onClick={handleDeleteAccount}
-                  disabled={isDeleting}
-                  className={`${BTN} flex-2 border-0 bg-[#b71c1c] p-[10px] text-[18px] text-white hover:enabled:bg-[#8b0000] active:enabled:[transform:scale(0.98)] disabled:cursor-not-allowed disabled:bg-[#c8a0a0]`}
-                >
-                  {isDeleting ? "deleting..." : "tap again to confirm"}
-                </button>
-                <button
-                  onClick={() => {
-                    setIsConfirmingDelete(false);
-                    setDeleteError(null);
-                  }}
-                  disabled={isDeleting}
-                  className={`${BTN} flex-1 border-2 border-solid border-[#ccc] bg-[rgba(0,0,0,0.05)] p-[10px] text-[18px] text-[#666] hover:enabled:bg-[rgba(0,0,0,0.1)] disabled:cursor-not-allowed disabled:opacity-50`}
-                >
-                  cancel
-                </button>
+            {isSettingsOpen && (
+              <div className="mt-3 rounded-[14px] border border-solid border-[rgba(0,0,0,0.12)] bg-[rgba(255,255,255,0.6)] p-3">
+                {isConfirmingDelete ? (
+                  <>
+                    <p className="m-0 mb-2 text-center font-jersey text-[16px] text-[#b71c1c] lowercase">
+                      this deletes your profile, photos and drawings for good.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleDeleteAccount}
+                        disabled={isDeleting}
+                        className={`${BTN} flex-2 border-0 bg-[#b71c1c] p-[10px] text-[18px] text-white hover:enabled:bg-[#8b0000] disabled:cursor-not-allowed disabled:bg-[#c8a0a0]`}
+                      >
+                        {isDeleting ? "deleting..." : "yes, delete it"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsConfirmingDelete(false);
+                          setDeleteError(null);
+                        }}
+                        disabled={isDeleting}
+                        className={`${BTN} flex-1 border-2 border-solid border-[#ccc] bg-[rgba(0,0,0,0.05)] p-[10px] text-[18px] text-[#666] hover:enabled:bg-[rgba(0,0,0,0.1)] disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        cancel
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button
+                    onClick={handleDeleteAccount}
+                    className="w-full cursor-pointer border-0 bg-transparent p-2 font-jersey text-[17px] tracking-[1px] text-[#b71c1c] lowercase hover:underline"
+                  >
+                    delete account
+                  </button>
+                )}
               </div>
-            ) : (
-              <button
-                onClick={handleDeleteAccount}
-                className="mt-0 w-full cursor-pointer rounded-[14px] border-2 border-solid border-[#b71c1c] bg-[rgba(183,28,28,0.05)] bg-[repeating-linear-gradient(-45deg,rgba(183,28,28,0.25)_0px,rgba(183,28,28,0.25)_2px,transparent_2px,transparent_12px)] p-[10px] font-jersey text-[20px] tracking-[1px] text-[#b71c1c] lowercase [transition:background-color_0.2s,transform_0.1s] hover:bg-[rgba(183,28,28,0.18)] active:[transform:scale(0.98)]"
-              >
-                delete account
-              </button>
             )}
 
             {deleteError && <p className="m-0 mt-2 text-center font-jersey text-[15px] text-[#b71c1c]">{deleteError}</p>}

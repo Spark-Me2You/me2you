@@ -67,7 +67,7 @@ export const UserGameScoresPage: React.FC = () => {
         <h1 className="m-0 text-[36px] tracking-[4px] text-[#003366]">game scores</h1>
         <button
           className="cursor-pointer rounded-[8px] border-2 border-solid border-[#a7d1f5] bg-white px-[18px] py-2 font-jersey-arial text-[18px] tracking-[2px] text-[#003366]"
-          onClick={() => navigate("/user/profile")}
+          onClick={() => navigate("/user/games")}
         >
           Back
         </button>

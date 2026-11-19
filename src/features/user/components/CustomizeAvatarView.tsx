@@ -173,7 +173,10 @@ export const CustomizeAvatarView: React.FC = () => {
       );
       // So the profile page shows the new accessory straight away.
       profileCache.setAccessorySettings(user.id, settings);
-      navigate("/user/profile", { replace: true });
+      // Back to the edit screen this was opened from (UserProfileView keeps
+      // edit mode in history state), or to the profile if opened directly.
+      if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+      else navigate("/user/profile", { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "failed to save");
     } finally {
