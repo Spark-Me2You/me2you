@@ -14,6 +14,8 @@ const cursorStateRef = vi.hoisted(() => ({
   current: { x: 0, y: 0, visible: false, isPinched: false },
 }));
 
+vi.mock("@/core/supabase/client", () => import("@/test/supabaseMockModule"));
+
 vi.mock("@/core/cv/cursor/CvCursorEnabledContext", () => ({
   useCvCursorEnabled: () => ({ cursorStateRef }),
 }));
