@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAIN_ROOM, ROOMS, ROOM_IDS, assignRoom, hashString, type RoomConfig, type RoomId } from "./rooms";
+import { CLOTHESLINE_ROOM, MAIN_ROOM, ROOMS, ROOM_IDS, assignRoom, hashString, type RoomConfig, type RoomId } from "./rooms";
 
 describe("hashString", () => {
   it("is stable and spreads different ids", () => {
@@ -44,5 +44,10 @@ describe("ROOMS doors", () => {
     for (const target of Object.values(ROOMS.main.doors)) {
       expect(Object.values(ROOMS[target].doors)).toEqual([MAIN_ROOM]);
     }
+  });
+
+  it("keeps the clothesline in the meeting room behind the main room's left door", () => {
+    expect(ROOMS.main.doors.left).toBe(CLOTHESLINE_ROOM);
+    expect(ROOMS[CLOTHESLINE_ROOM].label).toBe("meeting room");
   });
 });

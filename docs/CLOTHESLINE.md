@@ -1,6 +1,6 @@
 # Clothesline
 
-The clothesline (`src/features/clothesline/`, opened from the hub's main room) is a photo booth: a
+The clothesline (`src/features/clothesline/`, opened from the hub's left meeting room) is a photo booth: a
 visitor takes a picture, the kiosk cuts their clothes out of it, and the cutouts hang on a
 community line for everyone in the org to see. A visitor can scan a QR code to claim their
 clothes and wear one of them, a top or a bottom, on their mii.
@@ -24,8 +24,8 @@ utils/lineLayout.ts             ← garment spots on the wall's ropes (pure, tes
 
 | Place | What |
 |---|---|
-| Hub, main room | A short rope of recent garments in the top-right corner (decoration, not interactive), with the "clothesline" button (`bg-action-clothesline`) under it |
-| Clothesline screen | The full line, how-it-works note, "add my outfit". "network" goes back to the hub's main room |
+| Hub, left meeting room (`CLOTHESLINE_ROOM`) | A short rope of recent garments in the top-right corner (decoration, not interactive), with the "clothesline" button (`bg-action-clothesline`) under it |
+| Clothesline screen | The full line, how-it-works note, "add my outfit". "network" goes back to the hub room it was opened from |
 | Hub walkers | Each mii wears the garment its user equipped, where they placed it |
 | Phone, profile "my mii" tab | The mii in its worn garment (cached in `profileCache` alongside the prop) |
 | Phone, customize avatar | "my clothes": wear / take off any garment you claimed, delete anything; drag and size the worn one like a prop |

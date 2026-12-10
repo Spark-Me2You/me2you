@@ -26,7 +26,13 @@ import {
 } from "@/shared/utils";
 import { ExitButton } from "@/shared/components";
 import type { AccessorySettings } from "@/features/profile-editor/types/profileTypes";
-import { MAIN_ROOM, ROOMS, ROOM_IDS, assignRoom, type RoomId } from "@/features/hub/rooms/rooms";
+import {
+  CLOTHESLINE_ROOM,
+  ROOMS,
+  ROOM_IDS,
+  assignRoom,
+  type RoomId,
+} from "@/features/hub/rooms/rooms";
 import { CLOTHESLINE_CONFIG } from "@/features/clothesline/config/clotheslineConfig";
 import { clotheslineStore } from "@/features/clothesline/services/clotheslineStore";
 import { getGarmentPlacement, loadGarmentImage } from "@/features/clothesline/utils/garmentPlacement";
@@ -190,7 +196,7 @@ export const PixiHub: React.FC<{
           floor.sortableChildren = true;
           root.addChild(bg);
           // The decorative clothesline hangs behind the walkers (see hangHubLine).
-          if (id === MAIN_ROOM) root.addChild(hubLine);
+          if (id === CLOTHESLINE_ROOM) root.addChild(hubLine);
           root.addChild(floor);
           root.visible = id === roomIdRef.current;
           app.stage.addChild(root);
@@ -995,8 +1001,8 @@ export const PixiHub: React.FC<{
         let lineClock = 0;
 
         /**
-         * A few recent garments on a rope in the main room's top-right corner, clear of the
-         * room label and the top door. Decoration only: nothing here is interactive.
+         * A few recent garments on a rope in the clothesline room's top-right corner, clear of
+         * the room label and the doors. Decoration only: nothing here is interactive.
          */
         async function hangHubLine() {
           try {
@@ -1165,7 +1171,7 @@ export const PixiHub: React.FC<{
           if (press?.isHand) updateHandPress(press);
           else if (press) updatePress(press);
           if (press?.handle.isHeld()) carryThroughEdge(press);
-          if (activeRoom === MAIN_ROOM && lineGarments.length > 0) {
+          if (activeRoom === CLOTHESLINE_ROOM && lineGarments.length > 0) {
             lineClock += time.deltaTime;
             lineGarments.forEach((garment, index) => {
               garment.rotation = Math.sin(lineClock * 0.03 + index * 1.3) * 0.045;

@@ -14,7 +14,7 @@ import { CameraPreview, PinnedRegistrationQR } from '@/features/kiosk';
 import { hubService } from './services/hubService';
 import { storageService } from '@/core/supabase/storage';
 import type { RandomImageData } from '@/features/discovery/types/image';
-import { MAIN_ROOM, type RoomId } from './rooms/rooms';
+import { CLOTHESLINE_ROOM, MAIN_ROOM, type RoomId } from './rooms/rooms';
 import { ClotheslineView } from '@/features/clothesline';
 
 export const HubView: React.FC = () => {
@@ -102,7 +102,7 @@ export const HubView: React.FC = () => {
         roomId={roomId}
         onRoomChange={setRoomId}
       />
-      {roomId === MAIN_ROOM && (
+      {roomId === CLOTHESLINE_ROOM && (
         // Sits under the hub's decorative rope of garments (top-right, see hangHubLine).
         <button
           type="button"

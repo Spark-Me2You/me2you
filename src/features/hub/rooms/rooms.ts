@@ -25,6 +25,9 @@ export interface RoomConfig {
 
 export const MAIN_ROOM: RoomId = "main";
 
+/** The left meeting room holds the clothesline: its rope of garments and the button that opens it. */
+export const CLOTHESLINE_ROOM: RoomId = "west";
+
 export const ROOMS: Record<RoomId, RoomConfig> = {
   main: {
     id: "main",
