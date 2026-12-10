@@ -16,23 +16,23 @@ import logo from "@/assets/me2you.png";
 import labelBanner1 from "@/assets/label_banner1.svg";
 import labelBanner2 from "@/assets/label_banner2b.svg";
 import labelBanner3 from "@/assets/label_banner3.svg";
-import { UserProfileEditForm } from "./UserProfileEditForm";
+import { UserProfileEditForm, type ProfileDraft } from "./UserProfileEditForm";
 import { UserPhotoCaptureModal } from "./UserPhotoCaptureModal";
 import { UserMiiPixiPreview } from "./UserMiiPixiPreview";
 import { ClaimScanner } from "@/features/claim";
 
 const TAB =
-  "flex-1 cursor-pointer border-0 border-r-2 border-solid border-[#e44805] px-1 py-2 font-jersey text-[16px] tracking-[1px] lowercase [transition:background_0.2s,color_0.2s] last:border-r-0";
-const TAB_ACTIVE = "bg-[#e44805] text-white";
-const TAB_IDLE = "bg-[rgba(228,72,5,0.08)] text-[#e44805] hover:bg-[rgba(228,72,5,0.15)]";
+  "flex-1 cursor-pointer border-0 border-r-2 border-solid border-orange px-1 py-2 font-jersey text-[16px] tracking-[1px] lowercase [transition:background_0.2s,color_0.2s] last:border-r-0";
+const TAB_ACTIVE = "bg-orange text-white";
+const TAB_IDLE = "bg-orange/8 text-orange hover:bg-orange/15";
 const BTN =
   "cursor-pointer rounded-[14px] font-jersey tracking-[1px] lowercase [transition:background_0.2s,transform_0.1s] active:[transform:scale(0.98)]";
 // Hierarchy: two primary actions (edit profile, games), two secondary
 // actions (messages, scan), then quiet text links for account stuff.
-const PRIMARY_BTN = `${BTN} w-full border-0 bg-[#e44805] px-[14px] py-5 text-[26px] tracking-[2px] text-white shadow-[0_4px_0_#b8360a] hover:bg-[#c53d04]`;
-const SECONDARY_BTN = `${BTN} border-2 border-solid border-[#e44805] bg-[rgba(255,255,255,0.75)] px-[10px] py-4 text-[19px] text-[#e44805] hover:bg-white`;
+const PRIMARY_BTN = `${BTN} w-full border-0 bg-orange px-[14px] py-5 text-[26px] tracking-[2px] text-white shadow-[0_4px_0_var(--color-orange-dark)] hover:bg-orange-dark`;
+const SECONDARY_BTN = `${BTN} border-2 border-solid border-orange bg-white/75 px-[10px] py-4 text-[19px] text-orange hover:bg-white`;
 const TEXT_LINK =
-  "cursor-pointer border-0 bg-transparent p-2 font-jersey text-[17px] tracking-[1px] text-[#666] lowercase underline-offset-4 hover:underline";
+  "cursor-pointer border-0 bg-transparent p-2 font-jersey text-[17px] tracking-[1px] text-ink-muted lowercase underline-offset-4 hover:underline";
 const FIELD_WRAPPER =
   "relative py-[6px] before:absolute before:top-[10px] before:left-[-6px] before:z-[2] before:h-[10px] before:w-[40px] before:rotate-[-25deg] before:rounded-[2px] before:bg-[rgba(220,210,60,0.8)] after:absolute after:right-[-6px] after:bottom-[10px] after:z-[2] after:h-[10px] after:w-[40px] after:rotate-[-18deg] after:rounded-[2px] after:bg-[rgba(220,210,60,0.8)]";
 
@@ -185,6 +185,13 @@ export const UserProfileView: React.FC = () => {
     navigate(location.pathname, { replace: true, state: { mode: "edit" } });
   };
 
+  // The edit form unmounts on the way to "customize avatar", so its unsaved
+  // values ride along in this page's history entry.
+  const openCustomize = (draft: ProfileDraft) => {
+    navigate(location.pathname, { replace: true, state: { mode: "edit", draft } });
+    navigate("/user/customize");
+  };
+
   const closeEdit = () => {
     setMode("view");
     navigate(location.pathname, { replace: true, state: null });
@@ -258,6 +265,9 @@ export const UserProfileView: React.FC = () => {
         },
       );
 
+      // Before the mounted check: the cached photo is stale even if we've left.
+      profileCache.clearProfile();
+
       if (!mountedRef.current || requestNum !== saveRequestIdRef.current) {
         return;
       }
@@ -267,14 +277,10 @@ export const UserProfileView: React.FC = () => {
           `photo saved, but bobblehead generation failed: ${result.bobbleheadError}`,
         );
       }
+      // Stay in the saving state until the new photo is loaded, so nothing
+      // can be opened against the old one. (Errors are logged inside.)
+      await loadCoreProfile({ setLoading: false });
       setIsPhotoModalOpen(false);
-
-      void loadCoreProfile({ setLoading: false }).catch((refreshError) => {
-        console.warn(
-          "[UserProfileView] Post-photo profile refresh failed:",
-          refreshError,
-        );
-      });
     } catch (e) {
       if (!mountedRef.current || requestNum !== saveRequestIdRef.current) {
         return;
@@ -323,7 +329,7 @@ export const UserProfileView: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
+      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-page-gradient">
         <img src={logo} alt="me2you" className="pointer-events-none absolute top-[7px] left-1/2 z-[100] w-[270px] origin-top -translate-x-1/2 rotate-[3.41deg] select-none" />
         <div className="flex flex-1 items-center justify-center pt-[120px] pb-[60px]">
           <LoadingText className="text-[32px]" />
@@ -335,15 +341,15 @@ export const UserProfileView: React.FC = () => {
   if (!profileData) {
     if (profileLoadError) {
       return (
-        <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
+        <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-page-gradient">
           <img src={logo} alt="me2you" className="pointer-events-none absolute top-[7px] left-1/2 z-[100] w-[270px] origin-top -translate-x-1/2 rotate-[3.41deg] select-none" />
           <div className="flex min-h-0 flex-1 flex-col items-center overflow-x-hidden overflow-y-auto px-[30px] pt-[120px] pb-[60px] [-webkit-overflow-scrolling:touch] before:min-h-0 before:flex-[1_0_0] after:min-h-0 after:flex-[1_0_0]">
             <div className="w-full max-w-[350px] shrink-0 rounded-[24px] bg-glass px-[30px] py-10 shadow-glass backdrop-brightness-98 backdrop-hue-rotate-10 backdrop-saturate-105">
               <div>
-                <span className="font-jersey text-[14px] text-[rgba(255,255,255,0.9)] lowercase">{profileLoadError}</span>
+                <span className="font-jersey text-[14px] text-white/90 lowercase">{profileLoadError}</span>
                 <button
                   type="button"
-                  className={`${BTN} col-span-full border-2 border-solid border-[#7105e4] bg-[rgba(113,5,228,0.08)] px-[14px] py-5 text-[20px] text-[#7105e4] hover:bg-[rgba(113,5,228,0.16)]`}
+                  className={`${BTN} col-span-full border-2 border-solid border-purple bg-purple/8 px-[14px] py-5 text-[20px] text-purple hover:bg-purple/16`}
                   onClick={() => {
                     setProfileLoadError(null);
                     void loadCoreProfile();
@@ -367,6 +373,7 @@ export const UserProfileView: React.FC = () => {
       <>
         <UserProfileEditForm
           initialData={profileData}
+          initialDraft={(location.state as { draft?: ProfileDraft } | null)?.draft}
           gestureImageUrl={profileData.imageUrl}
           accessorySettings={accessorySettings}
           bobbleheadLandmarks={profileData.bobbleheadLandmarks}
@@ -376,7 +383,7 @@ export const UserProfileView: React.FC = () => {
             setSaveError(null);
           }}
           onChangePhoto={() => setIsPhotoModalOpen(true)}
-          onCustomizeAvatar={() => navigate("/user/customize")}
+          onCustomizeAvatar={openCustomize}
           isSubmitting={isSaving}
           error={saveError}
         />
@@ -401,7 +408,7 @@ export const UserProfileView: React.FC = () => {
       {isScannerOpen && (
         <ClaimScanner onClose={() => setIsScannerOpen(false)} />
       )}
-      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
+      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-page-gradient">
         {/* Hidden SVG filter for fractal texture */}
         <svg width="0" height="0" style={{ position: "absolute" }}>
           <defs>
@@ -433,8 +440,8 @@ export const UserProfileView: React.FC = () => {
 
         <div className="flex min-h-0 flex-1 flex-col items-center overflow-x-hidden overflow-y-auto px-[30px] pt-[120px] pb-[60px] [-webkit-overflow-scrolling:touch] before:min-h-0 before:flex-[1_0_0] after:min-h-0 after:flex-[1_0_0]">
           <div className="w-full max-w-[350px] shrink-0 rounded-[24px] bg-glass px-[30px] py-10 shadow-glass backdrop-brightness-98 backdrop-hue-rotate-10 backdrop-saturate-105">
-            <div className="mx-auto mb-6 flex aspect-square w-full max-w-[260px] flex-col overflow-hidden rounded-[16px] border-[3px] border-solid border-[#e44805] bg-white">
-              <div className="flex w-full shrink-0 border-b-2 border-solid border-[#e44805]">
+            <div className="mx-auto mb-6 flex aspect-square w-full max-w-[260px] flex-col overflow-hidden rounded-[16px] border-[3px] border-solid border-orange bg-white">
+              <div className="flex w-full shrink-0 border-b-2 border-solid border-orange">
                 <button
                   type="button"
                   className={`${TAB} ${activeTab === "picture" ? TAB_ACTIVE : TAB_IDLE}`}
@@ -459,7 +466,7 @@ export const UserProfileView: React.FC = () => {
                       className="block h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#e44805,#d3e405)]">
+                    <div className="flex h-full w-full items-center justify-center bg-linear-135 from-orange to-lime">
                       <span className="font-jersey text-[72px] text-white uppercase">
                         {profile.name.charAt(0).toUpperCase()}
                       </span>
@@ -467,7 +474,7 @@ export const UserProfileView: React.FC = () => {
                   )
                 ) : (
                   <UserMiiPixiPreview
-                    className="relative h-full w-full bg-[#fefffb]"
+                    className="relative h-full w-full bg-cream"
                     bobbleheadUrl={profileData.bobbleheadUrl}
                     accessorySettings={accessorySettings}
                     landmarks={profileData.bobbleheadLandmarks}
@@ -477,7 +484,7 @@ export const UserProfileView: React.FC = () => {
             </div>
 
             <div className="mb-[30px] flex flex-col gap-4">
-              <h1 className="m-0 text-center font-jersey text-[42px] tracking-[2px] text-[#e44805] lowercase">{profile.name}</h1>
+              <h1 className="m-0 text-center font-jersey text-[42px] tracking-[2px] text-orange lowercase">{profile.name}</h1>
 
               {profile.pronouns && (
                 <div className={FIELD_WRAPPER}>
@@ -579,7 +586,7 @@ export const UserProfileView: React.FC = () => {
             </div>
 
             {isSettingsOpen && (
-              <div className="mt-3 rounded-[14px] border border-solid border-[rgba(0,0,0,0.12)] bg-[rgba(255,255,255,0.6)] p-3">
+              <div className="mt-3 rounded-[14px] border border-solid border-ink/12 bg-white/60 p-3">
                 {isConfirmingDelete ? (
                   <>
                     <p className="m-0 mb-2 text-center font-jersey text-[16px] text-[#b71c1c] lowercase">
@@ -599,7 +606,7 @@ export const UserProfileView: React.FC = () => {
                           setDeleteError(null);
                         }}
                         disabled={isDeleting}
-                        className={`${BTN} flex-1 border-2 border-solid border-[#ccc] bg-[rgba(0,0,0,0.05)] p-[10px] text-[18px] text-[#666] hover:enabled:bg-[rgba(0,0,0,0.1)] disabled:cursor-not-allowed disabled:opacity-50`}
+                        className={`${BTN} flex-1 border-2 border-solid border-[#ccc] bg-ink/5 p-[10px] text-[18px] text-ink-muted hover:enabled:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-50`}
                       >
                         cancel
                       </button>
