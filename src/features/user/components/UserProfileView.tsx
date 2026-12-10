@@ -27,8 +27,8 @@ const TAB_ACTIVE = "bg-[#e44805] text-white";
 const TAB_IDLE = "bg-[rgba(228,72,5,0.08)] text-[#e44805] hover:bg-[rgba(228,72,5,0.15)]";
 const BTN =
   "cursor-pointer rounded-[14px] font-jersey tracking-[1px] lowercase [transition:background_0.2s,transform_0.1s] active:[transform:scale(0.98)]";
-// Hierarchy: one primary action (edit profile), four equal secondary actions,
-// then quiet text links for account stuff.
+// Hierarchy: two primary actions (edit profile, games), two secondary
+// actions (messages, scan), then quiet text links for account stuff.
 const PRIMARY_BTN = `${BTN} w-full border-0 bg-[#e44805] px-[14px] py-5 text-[26px] tracking-[2px] text-white shadow-[0_4px_0_#b8360a] hover:bg-[#c53d04]`;
 const SECONDARY_BTN = `${BTN} border-2 border-solid border-[#e44805] bg-[rgba(255,255,255,0.75)] px-[10px] py-4 text-[19px] text-[#e44805] hover:bg-white`;
 const TEXT_LINK =
@@ -542,30 +542,24 @@ export const UserProfileView: React.FC = () => {
 
             {saveError && <p className="m-0 mb-3 text-center font-jersey text-[15px] text-[#d32f2f]">{saveError}</p>}
 
-            <button onClick={openEdit} className={`${PRIMARY_BTN} mb-4`}>
+            <button onClick={openEdit} className={`${PRIMARY_BTN} mb-3`}>
               edit profile
             </button>
 
+            <button type="button" className={`${PRIMARY_BTN} mb-4`} onClick={() => navigate("/user/games")}>
+              games
+            </button>
+
             <div className="mb-6 grid grid-cols-2 gap-2">
-              <button type="button" className={SECONDARY_BTN} onClick={() => setIsScannerOpen(true)}>
-                scan a code
-              </button>
-              <button type="button" className={SECONDARY_BTN} onClick={() => navigate("/user/games")}>
-                games
-              </button>
               <button type="button" className={SECONDARY_BTN} onClick={() => navigate("/user/messages")}>
                 messages
               </button>
-              <button type="button" className={SECONDARY_BTN} onClick={() => navigate("/user/gallery")}>
-                my drawings
+              <button type="button" className={SECONDARY_BTN} onClick={() => setIsScannerOpen(true)}>
+                scan a code
               </button>
             </div>
 
             <div className="flex items-center justify-center gap-2">
-              <button type="button" className={TEXT_LINK} onClick={handleSignOut}>
-                sign out
-              </button>
-              <span className="text-[#999]" aria-hidden="true">·</span>
               <button
                 type="button"
                 className={TEXT_LINK}
@@ -577,6 +571,10 @@ export const UserProfileView: React.FC = () => {
                 }}
               >
                 settings {isSettingsOpen ? "▴" : "▾"}
+              </button>
+              <span className="text-[#999]" aria-hidden="true">·</span>
+              <button type="button" className={TEXT_LINK} onClick={handleSignOut}>
+                sign out
               </button>
             </div>
 

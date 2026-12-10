@@ -15,6 +15,7 @@ const SUB = "text-[17px] tracking-[1px] text-[#5a7a99] lowercase";
 const LINKS = [
   { to: "/user/game-scores", title: "game scores", sub: "your best flap flap runs", tone: "border-[#1e88e5] text-[#1e88e5]" },
   { to: "/user/candy", title: "my candy", sub: "gumball slice wins to redeem at the front desk", tone: "border-orange text-orange" },
+  { to: "/user/gallery", title: "my drawings", sub: "your draw it pictures from the kiosk", tone: "border-magenta text-magenta" },
 ] as const;
 
 export const UserGamesPage: React.FC = () => {
