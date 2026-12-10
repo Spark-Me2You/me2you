@@ -10,15 +10,6 @@ import { supabase } from "@/core/supabase/client";
 import { storageService } from "@/core/supabase/storage";
 import { BOUNTY_PRIZE_GOAL } from "../config/bountyConfig";
 
-/**
- * 035_bounty_rewards.sql's functions and the bounty.reward column aren't in
- * database.types.ts until that migration is applied and `npm run gen:types`
- * is re-run. Until then its RPCs go through this untyped handle; switch them
- * back to `supabase.rpc` after regenerating.
- */
-const rpc035 = supabase as unknown as {
-  rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
-};
 
 export type BountyStatus = "open" | "caught";
 
@@ -120,7 +111,7 @@ export const bountyService = {
       console.error("[bountyService] list error:", error);
       throw new Error(error.message || "Failed to load bounties");
     }
-    return (data as unknown as RawBountyRow[]).map(toBounty);
+    return (data as RawBountyRow[]).map(toBounty);
   },
 
   /** The target's photo for a wanted card, or null if there isn't one we can show. */
@@ -145,7 +136,7 @@ export const bountyService = {
 
   /** Called by the target after scanning the hunter's catch code. */
   catchBounty: async (bountyId: string): Promise<CatchResult> => {
-    const { data, error } = await rpc035.rpc("catch_bounty", { p_bounty_id: bountyId });
+    const { data, error } = await supabase.rpc("catch_bounty", { p_bounty_id: bountyId });
     if (error) {
       console.error("[bountyService] catch error:", error);
       return { status: "error", error: error.message || "Could not catch this bounty" };
@@ -173,7 +164,7 @@ export const bountyService = {
 
   /** The caller's price, catches, bucks and opt-in setting. */
   getMyStats: async (): Promise<BountyStats> => {
-    const { data, error } = await rpc035.rpc("my_bounty_stats");
+    const { data, error } = await supabase.rpc("my_bounty_stats");
     if (error) {
       console.error("[bountyService] stats error:", error);
       throw new Error(error.message || "Failed to load bounty stats");
@@ -198,7 +189,7 @@ export const bountyService = {
 
   /** Opts the caller in to (or out of) being a bounty target. */
   setOptIn: async (optIn: boolean): Promise<void> => {
-    const { error } = await rpc035.rpc("set_bounty_opt_in", { p_opt_in: optIn });
+    const { error } = await supabase.rpc("set_bounty_opt_in", { p_opt_in: optIn });
     if (error) {
       console.error("[bountyService] opt-in error:", error);
       throw new Error(error.message || "Could not save the setting");
@@ -210,7 +201,7 @@ export const bountyService = {
    * (0 when that pair was already paid), by bounty id.
    */
   getOpenPayouts: async (): Promise<Map<string, number>> => {
-    const { data, error } = await rpc035.rpc("my_open_bounty_payouts");
+    const { data, error } = await supabase.rpc("my_open_bounty_payouts");
     if (error) {
       console.error("[bountyService] payouts error:", error);
       throw new Error(error.message || "Failed to load rewards");
@@ -224,7 +215,7 @@ export const bountyService = {
    * opted-in people are in the map.
    */
   getBoard: async (): Promise<Map<string, number>> => {
-    const { data, error } = await rpc035.rpc("get_bounty_board");
+    const { data, error } = await supabase.rpc("get_bounty_board");
     if (error) {
       console.error("[bountyService] board error:", error);
       throw new Error(error.message || "Failed to load the bounty board");
