@@ -40,7 +40,6 @@ export const CameraView: React.FC<CameraViewProps> = ({ onGestureDetected }) => 
     }
   }, [stream, isInitialized]);
 
-  // Pass detected gesture to parent component
   useEffect(() => {
     onGestureDetected?.(detectedGesture);
   }, [detectedGesture, onGestureDetected]);
@@ -69,7 +68,6 @@ export const CameraView: React.FC<CameraViewProps> = ({ onGestureDetected }) => 
     };
   }, []);
 
-  // Video frame processing loop for gesture detection
   useEffect(() => {
     if (!videoRef.current || !stream || !isInitialized) return;
 
@@ -79,13 +77,11 @@ export const CameraView: React.FC<CameraViewProps> = ({ onGestureDetected }) => 
     const processFrame = () => {
       if (!videoRef.current) return;
 
-      // Process gesture detection
       processVideoFrame(videoRef.current, Date.now());
 
       animationFrameId = requestAnimationFrame(processFrame);
     };
 
-    // Start processing when video is ready
     if (videoElement.readyState >= 2) {
       processFrame();
     } else {
@@ -96,7 +92,6 @@ export const CameraView: React.FC<CameraViewProps> = ({ onGestureDetected }) => 
       if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
       }
-      // Clean up event listener
       videoElement.removeEventListener('loadeddata', processFrame);
     };
   }, [stream, isInitialized, processVideoFrame]);
@@ -128,7 +123,6 @@ export const CameraView: React.FC<CameraViewProps> = ({ onGestureDetected }) => 
   //   });
   // };
 
-  // Combine camera and gesture errors
   const combinedError = error || gestureError;
 
   if (combinedError) {

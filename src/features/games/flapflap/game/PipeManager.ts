@@ -28,22 +28,18 @@ export class PipeManager {
   public update(deltaTime: number, currentTime: number): number {
     let scored = 0;
 
-    // Spawn new pipes
     if (currentTime - this.lastSpawnTime > this.config.PIPE_SPAWN_INTERVAL) {
       this.spawnPipe();
       this.lastSpawnTime = currentTime;
     }
 
-    // Update existing pipes
     for (let i = this.pipes.length - 1; i >= 0; i--) {
       const pipe = this.pipes[i];
 
-      // Move pipe left
       pipe.x -= this.config.PIPE_SPEED * deltaTime;
       pipe.topGraphics.x = pipe.x;
       pipe.bottomGraphics.x = pipe.x;
 
-      // Check if bird passed pipe
       if (
         !pipe.scored &&
         pipe.x + this.config.PIPE_WIDTH < this.config.BIRD_X
@@ -52,7 +48,6 @@ export class PipeManager {
         scored++;
       }
 
-      // Remove off-screen pipes
       if (pipe.x < -this.config.PIPE_WIDTH) {
         this.container.removeChild(pipe.topGraphics);
         this.container.removeChild(pipe.bottomGraphics);
@@ -83,7 +78,6 @@ export class PipeManager {
     this.lastGapY = gapY;
     const x = this.config.GAME_WIDTH + 50;
 
-    // Top pipe
     const topHeight = gapY - this.config.PIPE_GAP / 2;
     const topGraphics = new Graphics();
     topGraphics.beginFill(this.config.PIPE_COLOR);
@@ -92,7 +86,6 @@ export class PipeManager {
     topGraphics.x = x;
     topGraphics.y = 0;
 
-    // Bottom pipe
     const bottomY = gapY + this.config.PIPE_GAP / 2;
     const bottomHeight = playableHeight - bottomY;
     const bottomGraphics = new Graphics();
@@ -124,12 +117,10 @@ export class PipeManager {
       const topPipeBottom = pipe.gapY - this.config.PIPE_GAP / 2;
       const bottomPipeTop = pipe.gapY + this.config.PIPE_GAP / 2;
 
-      // Check X overlap
       if (
         birdBounds.x + birdBounds.width > pipe.x &&
         birdBounds.x < pipe.x + this.config.PIPE_WIDTH
       ) {
-        // Check Y collision
         if (
           birdBounds.y < topPipeBottom ||
           birdBounds.y + birdBounds.height > bottomPipeTop

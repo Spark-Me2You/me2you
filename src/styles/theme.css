@@ -12,7 +12,6 @@
  * Google Fonts are loaded from tailwind.css.
  */
 @theme {
-  /* ---- Palette ---- */
   --color-orange: #e44805;
   --color-orange-dark: #b8360a;
   --color-purple: #7105e4;
@@ -84,7 +83,6 @@
   /* Strip of tape */
   --shadow-tape: 0px 2px 4px rgba(0, 0, 0, 0.2);
 
-  /* ---- Radii ---- */
   --radius-glass: 46px; /* pill cards, menu buttons, QR frames */
   --radius-btn: 13px; /* rectangular buttons (exit) */
   --radius-tag: 10px; /* small chips, inputs, namecards */

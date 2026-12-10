@@ -39,18 +39,15 @@ export const RandomImageCard: React.FC<RandomImageCardProps> = ({
   timerProgress,
   isFlashing,
 }) => {
-  // Check if any supported gesture is detected
   const gestureMapping = getGestureMapping(
     detectedGesture?.gestureName ?? null,
   );
   const isGestureDetected = gestureMapping !== null;
 
-  // State 1: Empty state (no gesture detected) - White background
   if (!isGestureDetected) {
     return <div className="flex h-full w-full items-center justify-center bg-white" />;
   }
 
-  // State 2: Loading image
   if (isLoading) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-white">
@@ -61,7 +58,6 @@ export const RandomImageCard: React.FC<RandomImageCardProps> = ({
     );
   }
 
-  // State 3: Error occurred
   if (error) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-white">
@@ -90,7 +86,6 @@ export const RandomImageCard: React.FC<RandomImageCardProps> = ({
           />
         )}
 
-        {/* User photo - full screen */}
         <div className="relative flex h-full w-full items-center justify-center bg-white">
           <img
             src={imageUrl}
@@ -106,7 +101,6 @@ export const RandomImageCard: React.FC<RandomImageCardProps> = ({
           />
         </div>
 
-        {/* Orange namecard overlay (clickable) */}
         <button
           className="absolute right-0 bottom-[4%] z-10 flex min-h-[15%] w-[60%] cursor-pointer flex-col items-start gap-[0.3rem] overflow-hidden rounded-tag border-0 bg-orange/92 px-4 py-[0.9rem] text-left shadow-[0px_4px_8px_rgba(0,0,0,0.3),inset_0px_0px_4px_rgba(0,0,0,0.25),inset_1px_1px_49.9px_14px_rgba(255,255,255,0.2)]"
           onClick={() => onViewProfile?.(imageData)}
@@ -132,6 +126,5 @@ export const RandomImageCard: React.FC<RandomImageCardProps> = ({
     );
   }
 
-  // Fallback - empty state
   return <div className="flex h-full w-full items-center justify-center bg-white" />;
 };

@@ -192,10 +192,6 @@ export class GumballSliceEngine {
     app.ticker.add(this.tick);
   }
 
-  // ---------------------------------------------------------------------------
-  // Public API
-  // ---------------------------------------------------------------------------
-
   setTrailVisible(visible: boolean): void {
     this.trailVisible = visible;
     if (!visible) this.trail.clear();
@@ -246,10 +242,6 @@ export class GumballSliceEngine {
     this.cursorDot.destroy();
     destroyArt(this.art);
   }
-
-  // ---------------------------------------------------------------------------
-  // Frame
-  // ---------------------------------------------------------------------------
 
   private update(ticker: Ticker): void {
     const now = performance.now();
@@ -418,10 +410,6 @@ export class GumballSliceEngine {
     this.callbacks.onHud(next);
   }
 
-  // ---------------------------------------------------------------------------
-  // Items & slicing
-  // ---------------------------------------------------------------------------
-
   private launch(kind: ItemKind, waveSpeed: number): void {
     const item = this.items.find((i) => !i.active);
     if (!item) return;
@@ -551,9 +539,7 @@ export class GumballSliceEngine {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Effects (pooled, round-robin: the oldest effect is recycled first)
-  // ---------------------------------------------------------------------------
+  // Effects are pooled round-robin: the oldest effect is recycled first.
 
   private buildPools(): void {
     const c = this.config;
@@ -739,10 +725,6 @@ export class GumballSliceEngine {
     const amp = this.shakeAmp * k;
     this.world.position.set((Math.random() * 2 - 1) * amp, (Math.random() * 2 - 1) * amp);
   }
-
-  // ---------------------------------------------------------------------------
-  // Slash trail
-  // ---------------------------------------------------------------------------
 
   private drawTrail(now: number): void {
     const g = this.trailGfx;

@@ -39,7 +39,6 @@ export const AdminLoginPage: React.FC = () => {
         <span className="font-averia text-[37px] font-light tracking-[6px] text-white lowercase">admin sign in</span>
       </div>
 
-      {/* Form fields */}
       <div className="flex w-full flex-col items-start pt-[90px] pb-10">
         <LoginForm onSubmit={handleSubmit} error={error} isLoading={isLoading} />
       </div>

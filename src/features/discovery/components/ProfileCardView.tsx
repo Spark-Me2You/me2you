@@ -78,11 +78,9 @@ export const ProfileCardView: React.FC<ProfileCardViewProps> = ({
     <div className="fixed inset-0 overflow-hidden">
       <ExitButton onClick={onBack} />
 
-      {/* ── Main frosted glass card ── */}
       <div className="absolute top-[14%] right-[26%] bottom-[8%] left-[4%] overflow-hidden rounded-glass bg-glass shadow-drop">
         <div className="absolute inset-0 flex gap-[3%] py-[5%] pr-[4%] pl-[8%]">
 
-          {/* ── Left column ── */}
           <div className="flex min-h-0 flex-[0_0_32%] flex-col gap-[2.5%] overflow-hidden">
             <div className="min-h-0 w-full flex-[0_0_57%] overflow-hidden rounded-[74px] bg-white shadow-well">
               <img
@@ -110,10 +108,8 @@ export const ProfileCardView: React.FC<ProfileCardViewProps> = ({
             )}
           </div>
 
-          {/* ── Right column ── */}
           <div className="flex min-w-0 flex-1 flex-col gap-[4%] pt-[0.5%]">
 
-            {/* Status */}
             <div className="flex w-full flex-col items-start gap-[10px]">
               <div className={`${LABEL} inline-block pr-[14px]`}>
                 <span className={LABEL_TEXT}>status:</span>
@@ -125,7 +121,6 @@ export const ProfileCardView: React.FC<ProfileCardViewProps> = ({
               </FractalBox>
             </div>
 
-            {/* Interests */}
             <div className="flex w-full flex-col items-start gap-[10px]">
               <div className={`${LABEL} inline-block pr-[14px]`}>
                 <span className={LABEL_TEXT}>interests:</span>
@@ -168,24 +163,20 @@ export const ProfileCardView: React.FC<ProfileCardViewProps> = ({
         <div className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-glass-inset" />
       </div>
 
-      {/* ── QR code ── */}
       <div className="absolute top-[77%] right-[5%] box-border flex items-center justify-center rounded-glass bg-magenta/93 px-[27px] py-[18px] shadow-glass-card [transform:translateY(-50%)_rotate(-7.207deg)_scale(0.88)]">
         <RegistrationQRDisplay size={220} />
       </div>
 
-      {/* ── QR label text ── */}
       <p className="pointer-events-none absolute top-[45%] right-[3%] z-10 m-0 w-[14vw] text-center font-averia text-[clamp(12px,1.6vw,28px)] leading-[1.1] tracking-brand text-ink [transform:rotate(5.04deg)]">
         scan here to create and edit your profile!
       </p>
 
-      {/* ── QR arrow ── */}
       <img
         src={arrow2}
         alt=""
         className="pointer-events-none absolute top-[58%] right-[4%] z-10 h-4 w-[34px] [transform:rotate(101.44deg)]"
       />
 
-      {/* ── Otter hand ── */}
       <img
         src={otterHandImage}
         alt=""

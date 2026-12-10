@@ -59,7 +59,6 @@ export const kioskAuthService = {
   mintKioskSession: async (orgId: string): Promise<KioskSession> => {
     console.log('[kioskAuth] Minting kiosk session for org:', orgId);
 
-    // 1. Call edge function to create kiosk session
     const { data, error } = await supabase.functions.invoke<MintKioskSessionResponse>(
       'mint-kiosk-session',
       {
@@ -74,7 +73,6 @@ export const kioskAuthService = {
 
     console.log('[kioskAuth] Edge function returned session for user:', data.kiosk_user_id);
 
-    // 2. Sign out current admin session
     console.log('[kioskAuth] Signing out admin session');
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) {
@@ -83,7 +81,6 @@ export const kioskAuthService = {
     }
     console.log('[kioskAuth] Admin signed out');
 
-    // 3. Set the kiosk session using the tokens from the edge function
     console.log('[kioskAuth] Setting kiosk session with access and refresh tokens');
 
     const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
@@ -100,7 +97,6 @@ export const kioskAuthService = {
     console.log('[kioskAuth] Kiosk user ID:', sessionData.user.id);
     console.log('[kioskAuth] Kiosk org_id from app_metadata:', sessionData.user.app_metadata?.org_id);
 
-    // 4. Return kiosk session
     return {
       user: sessionData.user,
       session: sessionData.session,

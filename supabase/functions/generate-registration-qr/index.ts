@@ -31,7 +31,6 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -39,7 +38,6 @@ serve(async (req) => {
   try {
     console.log('[generate-registration-qr] Function invoked');
 
-    // 1. Get Authorization header
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       console.error('[generate-registration-qr] No Authorization header');
@@ -48,7 +46,6 @@ serve(async (req) => {
 
     console.log('[generate-registration-qr] Authorization header present');
 
-    // 2. Create Supabase client with caller's JWT
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
@@ -61,7 +58,6 @@ serve(async (req) => {
       }
     );
 
-    // 3. Verify caller is authenticated
     console.log('[generate-registration-qr] Fetching authenticated user...');
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -81,7 +77,6 @@ serve(async (req) => {
 
     console.log('[generate-registration-qr] User authenticated:', user.id);
 
-    // 4. Verify caller is a kiosk account
     const { is_kiosk, org_id } = user.app_metadata || {};
 
     if (!is_kiosk) {
@@ -114,7 +109,6 @@ serve(async (req) => {
 
     console.log('[generate-registration-qr] Kiosk authorized for org:', org_id);
 
-    // 5. Generate JWT token
     const secret = new TextEncoder().encode(Deno.env.get('QR_TOKEN_SECRET'));
     if (!secret) {
       console.error('[generate-registration-qr] QR_TOKEN_SECRET not configured');
@@ -137,13 +131,11 @@ serve(async (req) => {
 
     console.log('[generate-registration-qr] JWT generated');
 
-    // 6. Build registration URL
     const baseUrl = Deno.env.get('APP_BASE_URL') || 'http://localhost:5173';
     const registrationUrl = `${baseUrl}/register?token=${token}`;
 
     console.log('[generate-registration-qr] Registration URL created');
 
-    // 7. Return success response
     return new Response(
       JSON.stringify({
         success: true,

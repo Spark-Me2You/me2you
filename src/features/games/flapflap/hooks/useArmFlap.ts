@@ -124,7 +124,6 @@ export const useArmFlap = (
         setFlapDetected(true);
         setLastFlap(flapEvent);
 
-        // Reset flap detected after short delay
         setTimeout(() => {
           flapDetectedRef.current = false;
           setFlapDetected(false);

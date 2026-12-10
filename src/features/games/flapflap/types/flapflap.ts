@@ -5,6 +5,6 @@
 
 export interface FlapEvent {
   arm: "left" | "right" | "both";
-  velocity: number; // Normalized downward velocity
+  velocity: number;
   timestamp: number;
 }

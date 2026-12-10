@@ -62,7 +62,6 @@ export const useImageChambers = (
   orgId: string | null,
   categories: readonly string[]
 ): UseImageChambersReturn => {
-  // Main state: chambers map and initialization flag
   const [chambersState, setChambersState] = useState<ChambersState>({
     chambers: {},
     isInitialized: false,
@@ -109,7 +108,6 @@ export const useImageChambers = (
 
       const initialChambers: Record<string, ImageChamber> = {};
 
-      // Initialize all categories in parallel
       await Promise.all(
         categories.map(async (category) => {
           try {
@@ -135,11 +133,9 @@ export const useImageChambers = (
               });
             }
 
-            // Determine total count based on batch size
             let totalCount: number;
 
             if (images.length === 0) {
-              // No images - set error state
               totalCount = 0;
               initialChambers[category] = {
                 category,
@@ -170,7 +166,6 @@ export const useImageChambers = (
               );
             }
 
-            // Create chamber
             initialChambers[category] = {
               category,
               images,
@@ -188,7 +183,6 @@ export const useImageChambers = (
               'total available'
             );
           } catch (error) {
-            // Error during initialization - create error chamber
             const errorMessage =
               error instanceof Error
                 ? error.message
@@ -211,7 +205,6 @@ export const useImageChambers = (
         })
       );
 
-      // Update state with all initialized chambers
       setChambersState({
         chambers: initialChambers,
         isInitialized: true,
@@ -290,7 +283,6 @@ export const useImageChambers = (
           `[useImageChambers] Refilling chamber for ${category}: current=${currentCount}, threshold=${REFILL_THRESHOLD}`
         );
 
-        // Fetch new batch
         const newImages = await discoveryService.fetchRandomImageBatch(
           orgId,
           category,
@@ -310,7 +302,6 @@ export const useImageChambers = (
           });
         }
 
-        // Update chamber with new images using functional state update
         setChambersState((prev) => {
           const currentChamber = prev.chambers[category];
           const currentCount = currentChamber.images.length;
@@ -413,7 +404,6 @@ export const useImageChambers = (
       // Calculate remaining count BEFORE state update
       const remainingAfterPop = chamber.images.length - 1;
 
-      // Normal case: Remove first image from array (queue behavior)
       setChambersState((prev) => ({
         ...prev,
         chambers: {

@@ -24,28 +24,23 @@ export const getEarnedBadges = async (
 
   const badges: BadgeId[] = [];
 
-  // Check account age badges
   const createdAt = new Date(userProfile.created_at);
   const now = new Date();
   const ageInMs = now.getTime() - createdAt.getTime();
   const ageInDays = ageInMs / (1000 * 60 * 60 * 24);
 
-  // New account badge - less than 1 week
   if (ageInDays < 7) {
     badges.push('new_test');
   }
 
-  // 1 week account badge - at least 1 week old
   if (ageInDays >= 7) {
     badges.push('1week_test');
   }
 
-  // 1 month account badge - at least 30 days old
   if (ageInDays >= 30) {
     badges.push('1month_test');
   }
 
-  // Check if user is #1 on leaderboard
   try {
     const { data: topScore, error } = await supabase
       .from('game_score')

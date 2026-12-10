@@ -88,12 +88,11 @@ export const createGestureRecognizer = async (config: {
     "Load GestureRecognizer vision fileset",
   );
 
-  // Create GestureRecognizer instance with configuration
   const gestureRecognizer = await withTimeout(
     GestureRecognizer.createFromOptions(vision, {
       baseOptions: {
         modelAssetPath: config.modelAssetPath,
-        delegate: "GPU", // Use GPU acceleration if available
+        delegate: "GPU",
       },
       runningMode: config.runningMode,
       numHands: config.numHands,
@@ -133,12 +132,11 @@ export const createFaceDetector = async (config: {
     "Load FaceDetector vision fileset",
   );
 
-  // Create FaceDetector instance with configuration
   const faceDetector = await withTimeout(
     FaceDetector.createFromOptions(vision, {
       baseOptions: {
         modelAssetPath: config.modelAssetPath,
-        delegate: "GPU", // Use GPU acceleration if available
+        delegate: "GPU",
       },
       runningMode: config.runningMode,
       minDetectionConfidence: config.minDetectionConfidence,
@@ -176,12 +174,11 @@ export const createImageSegmenter = async (config: {
     "Load ImageSegmenter vision fileset",
   );
 
-  // Create ImageSegmenter instance with configuration
   const imageSegmenter = await withTimeout(
     ImageSegmenter.createFromOptions(vision, {
       baseOptions: {
         modelAssetPath: config.modelAssetPath,
-        delegate: "GPU", // Use GPU acceleration if available
+        delegate: "GPU",
       },
       runningMode: config.runningMode,
       outputCategoryMask: config.outputCategoryMask,
@@ -224,12 +221,11 @@ export const createFaceLandmarker = async (config: {
     "Load FaceLandmarker vision fileset",
   );
 
-  // Create FaceLandmarker instance with configuration
   const faceLandmarker = await withTimeout(
     FaceLandmarker.createFromOptions(vision, {
       baseOptions: {
         modelAssetPath: config.modelAssetPath,
-        delegate: "GPU", // Use GPU acceleration if available
+        delegate: "GPU",
       },
       runningMode: config.runningMode,
       numFaces: config.numFaces,
@@ -275,12 +271,11 @@ export const createPoseLandmarker = async (config: {
     "Load PoseLandmarker vision fileset",
   );
 
-  // Create PoseLandmarker instance with configuration
   const poseLandmarker = await withTimeout(
     PoseLandmarker.createFromOptions(vision, {
       baseOptions: {
         modelAssetPath: config.modelAssetPath,
-        delegate: "GPU", // Use GPU acceleration if available
+        delegate: "GPU",
       },
       runningMode: config.runningMode,
       numPoses: config.numPoses,
@@ -295,7 +290,6 @@ export const createPoseLandmarker = async (config: {
   return poseLandmarker;
 };
 
-// Re-export types for convenience
 export type {
   GestureRecognizer,
   GestureRecognizerResult,

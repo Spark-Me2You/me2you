@@ -39,7 +39,6 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -56,14 +55,12 @@ serve(async (req) => {
 
     console.log('[mint-kiosk-session] Authorization header present');
 
-    // 2. Parse request body
     const { org_id } = await req.json();
     if (!org_id) {
       console.error('[mint-kiosk-session] No org_id in request body');
       throw new Error('Missing org_id in request body');
     }
 
-    // Validate org_id format (basic UUID check)
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(org_id)) {
       console.error('[mint-kiosk-session] Invalid org_id format:', org_id);
@@ -153,10 +150,9 @@ serve(async (req) => {
     const KIOSK_EMAIL = 'kiosk@me2you.app';
     console.log('[mint-kiosk-session] Looking up kiosk user:', KIOSK_EMAIL);
 
-    // Search through all users with pagination to find kiosk user
     let kioskUser = null;
     let page = 1;
-    const perPage = 1000; // Max per page
+    const perPage = 1000;
 
     while (!kioskUser) {
       const { data, error: listError } = await supabaseAdmin.auth.admin.listUsers({
@@ -171,10 +167,8 @@ serve(async (req) => {
 
       const users = data?.users ?? [];
 
-      // Search for kiosk user in this page
       kioskUser = users.find((u) => u.email === KIOSK_EMAIL);
 
-      // If we found the user or there are no more pages, break
       if (kioskUser || users.length < perPage) {
         break;
       }
@@ -227,7 +221,6 @@ serve(async (req) => {
 
     console.log('[mint-kiosk-session] Magic link generated');
 
-    // Extract the token from the link properties
     const token = linkData.properties?.hashed_token;
 
     if (!token) {

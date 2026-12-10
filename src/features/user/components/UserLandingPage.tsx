@@ -51,7 +51,6 @@ export const UserLandingPage: React.FC = () => {
     <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
       <img src={logo} alt="me2you" className="pointer-events-none absolute top-[30px] left-1/2 z-20 w-[270px] origin-top -translate-x-1/2 rotate-[3.41deg] select-none" />
 
-      {/* Admin button - top right */}
       <button
         onClick={() => navigate("/login")}
         className="absolute top-[-10px] right-4 z-10 cursor-pointer rounded-[12px] border border-solid border-[rgba(0,0,0,0.15)] bg-[rgba(255,255,255,0.7)] px-4 py-2 font-jersey text-[20px] tracking-[1px] text-[#666] lowercase transition-all duration-200 ease-[ease] hover:border-[rgba(0,0,0,0.25)] hover:bg-[rgba(255,255,255,0.9)] hover:text-[#333] active:scale-[0.85]"

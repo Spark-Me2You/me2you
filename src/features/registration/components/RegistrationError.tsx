@@ -13,7 +13,6 @@ interface RegistrationErrorProps {
 }
 
 export const RegistrationError: React.FC<RegistrationErrorProps> = ({ message, errorCode }) => {
-  // Get specific hint based on error code
   const getHint = () => {
     switch (errorCode) {
       case 'TOKEN_EXPIRED':

@@ -19,25 +19,25 @@ const MODELS = [
     name: "Pose Landmarker",
     filename: "pose_landmarker.task",
     url: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task",
-    expectedSize: 25 * 1024 * 1024, // ~25MB
+    expectedSize: 25 * 1024 * 1024,
   },
   {
     name: "Face Mesh",
     filename: "face_mesh.task",
     url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
-    expectedSize: 10 * 1024 * 1024, // ~10MB
+    expectedSize: 10 * 1024 * 1024,
   },
   {
     name: "Gesture Recognizer",
     filename: "gesture_recognizer.task",
     url: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task",
-    expectedSize: 20 * 1024 * 1024, // ~20MB
+    expectedSize: 20 * 1024 * 1024,
   },
   {
     name: "Image Segmenter (Selfie Multiclass)",
     filename: "selfie_multiclass_256x256.tflite",
     url: "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
-    expectedSize: 16 * 1024 * 1024, // ~16MB
+    expectedSize: 16 * 1024 * 1024,
   },
 ];
 
@@ -92,7 +92,6 @@ async function isModelValid(
 async function main() {
   console.log("MediaPipe Model Downloader\n");
 
-  // Ensure models directory exists
   if (!existsSync(MODELS_DIR)) {
     console.log("Creating models directory...");
     mkdirSync(MODELS_DIR, { recursive: true });
@@ -102,7 +101,6 @@ async function main() {
   let skippedCount = 0;
   let failedCount = 0;
 
-  // Download each model
   for (const model of MODELS) {
     const filePath = join(MODELS_DIR, model.filename);
     const exists = await isModelValid(filePath, model.expectedSize);
@@ -125,7 +123,6 @@ async function main() {
     }
   }
 
-  // Summary
   console.log("\nSummary:");
   console.log(`  Downloaded: ${downloadedCount}`);
   console.log(`  Skipped: ${skippedCount}`);
@@ -133,7 +130,6 @@ async function main() {
     console.log(`  Failed: ${failedCount}`);
   }
 
-  // Exit with error if any downloads failed
   if (failedCount > 0) {
     console.error(
       "\nSome models failed to download. Please check your network connection and try again.",

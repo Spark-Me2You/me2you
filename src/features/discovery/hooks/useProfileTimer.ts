@@ -70,12 +70,11 @@ export const useProfileTimer = ({
 
       setProgress(newProgress);
 
-      // Check if timer completed
       if (newProgress >= 100 && !hasCompletedRef.current) {
         hasCompletedRef.current = true;
         setIsActive(false);
         onComplete();
-        return; // Stop animation
+        return;
       }
 
       // Continue animation if not complete
@@ -90,13 +89,11 @@ export const useProfileTimer = ({
    * Start the timer
    */
   const start = useCallback(() => {
-    // Reset refs
     startTimeRef.current = null;
     hasCompletedRef.current = false;
     setIsActive(true);
     setProgress(0);
 
-    // Start animation loop
     rafIdRef.current = requestAnimationFrame(animate);
   }, [animate]);
 
@@ -104,13 +101,11 @@ export const useProfileTimer = ({
    * Reset timer to initial state
    */
   const reset = useCallback(() => {
-    // Cancel any running animation frame
     if (rafIdRef.current !== null) {
       cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = null;
     }
 
-    // Reset state
     startTimeRef.current = null;
     hasCompletedRef.current = false;
     setProgress(0);

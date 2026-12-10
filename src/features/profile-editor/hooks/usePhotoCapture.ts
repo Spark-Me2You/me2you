@@ -111,7 +111,6 @@ export const usePhotoCapture = (): UsePhotoCaptureResult => {
     setCameraError(null);
     setIsCameraReady(false);
 
-    // Stop any existing stream first
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -161,14 +160,12 @@ export const usePhotoCapture = (): UsePhotoCaptureResult => {
       streamRef.current = stream;
       video.srcObject = stream;
 
-      // Explicitly play the video
       try {
         await video.play();
       } catch (playError) {
         console.warn("[usePhotoCapture] Video play() failed:", playError);
       }
 
-      // Wait for video to be ready with timeout
       await new Promise<void>((resolve, reject) => {
         let settled = false;
 

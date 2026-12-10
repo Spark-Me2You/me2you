@@ -45,7 +45,6 @@ const RegistrationWizard: React.FC = () => {
     croppedPhotoUrl,
   } = useRegistration();
 
-  // Redirect to profile page when registration completes
   useEffect(() => {
     if (registrationComplete) {
       navigate('/user/profile', { replace: true });
@@ -181,7 +180,6 @@ export const RegistrationPage: React.FC = () => {
     validateToken();
   }, [searchParams]);
 
-  // Show loading state
   if (isValidating) {
     return (
       <div className={PAGE}>
@@ -195,12 +193,10 @@ export const RegistrationPage: React.FC = () => {
     );
   }
 
-  // Show error state
   if (tokenError) {
     return <RegistrationError message={tokenError.message} errorCode={tokenError.code} />;
   }
 
-  // Show registration flow with context
   if (!registrationContext) {
     return <RegistrationError message="Unable to load registration. Please try again." />;
   }

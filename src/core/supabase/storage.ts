@@ -57,7 +57,6 @@ export const storageService = {
     orgId: string,
     baseFileName: string
   ): Promise<string> => {
-    // Determine content type and extension from blob type
     const isPng = file.type === 'image/png';
     const ext = isPng ? 'png' : 'jpg';
     const contentType = isPng ? 'image/png' : 'image/jpeg';

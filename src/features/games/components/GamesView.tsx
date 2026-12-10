@@ -23,7 +23,6 @@ export const GamesView: React.FC = () => {
     setActiveGameId(null);
   };
 
-  // If a game is active, render it
   if (activeGameId) {
     const game = GAMES_REGISTRY.find((g) => g.id === activeGameId);
     if (game) {

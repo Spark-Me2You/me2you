@@ -110,7 +110,6 @@ export const PoseCapture: React.FC<PoseCaptureProps> = ({
         <p className={BANNER_TEXT}>*do not put hands over face*</p>
       </div>
 
-      {/* Decorative hands */}
       <div className="relative z-[5] -mb-8 h-[110px]" aria-hidden="true">
         <img src={peaceImg} alt="" className="absolute top-[-10px] left-7 w-[58px] origin-bottom rotate-[38.55deg]" />
         <img src={waveImg} alt="" className="absolute top-[25px] left-1/2 w-[80px] origin-bottom -translate-x-1/2" />
@@ -127,7 +126,6 @@ export const PoseCapture: React.FC<PoseCaptureProps> = ({
           </div>
         )}
 
-        {/* Camera / preview area */}
         <div className="relative mb-4 w-full flex-1 overflow-hidden rounded-[8px] bg-[#d9d9d9]">
           {previewUrl && <img src={previewUrl} alt="your photo" className="h-full w-full object-cover" />}
           <video
@@ -139,7 +137,6 @@ export const PoseCapture: React.FC<PoseCaptureProps> = ({
             style={{ display: previewUrl ? "none" : undefined }}
           />
 
-          {/* Head / hand guides */}
           {isLive && isCameraReady && (
             <div className="pointer-events-none absolute inset-0 z-[2]" aria-hidden="true">
               <div className={`${GUIDE} left-[34%] aspect-[3/4] w-[44%] -translate-x-1/2 rounded-full`}>
@@ -186,7 +183,6 @@ export const PoseCapture: React.FC<PoseCaptureProps> = ({
 
         <canvas ref={canvasRef} className="hidden" />
 
-        {/* Bottom controls */}
         {isLive ? (
           <div className="flex justify-center pt-[10px]">
             <button
@@ -217,7 +213,6 @@ export const PoseCapture: React.FC<PoseCaptureProps> = ({
         )}
       </div>
 
-      {/* Go back */}
       <button
         type="button"
         className="mt-[30px] flex cursor-pointer flex-col items-center gap-1 border-0 bg-transparent px-[18px] pt-3 pb-2 font-jersey text-[24px] tracking-[4.08px] text-ink disabled:cursor-not-allowed disabled:opacity-40"

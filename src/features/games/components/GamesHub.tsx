@@ -60,13 +60,10 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
 
   return (
     <div className="relative box-border flex h-screen w-full flex-col items-center justify-start overflow-hidden bg-[linear-gradient(180deg,#58e7f7_0%,#fefffb_100%)] px-10 pt-[3vh] pb-20 max-[900px]:px-5">
-      {/* Background overlay for gradient effect */}
       <div className="pointer-events-none absolute top-0 left-0 z-0 h-full w-full bg-[linear-gradient(180deg,rgba(20,5,228,0.93)_0%,#fefffb_100%)]" />
 
-      {/* Title with Pixelify Sans */}
       <h1 className="relative z-10 m-0 font-pixelify text-[clamp(80px,12vw,150px)] leading-none font-normal tracking-[9px] text-white [text-shadow:0px_8px_4px_rgba(0,0,0,0.31),0px_4px_0px_rgba(211,228,5,0.68),2px_0px_0px_#e405ac] [transform:translateY(-2vh)_rotate(3.41deg)] max-[900px]:[transform:translateY(-3vh)_rotate(3.41deg)]">games</h1>
 
-      {/* Games container - vertical stack */}
       <div className="relative z-10 mt-[2vh] mb-0 grid w-[min(92vw,1400px)] max-w-[calc(100vw-80px)] flex-[1_1_auto] grid-cols-[repeat(auto-fit,minmax(360px,1fr))] content-stretch gap-8 max-[900px]:w-[min(92vw,720px)] max-[900px]:max-w-[calc(100vw-40px)] max-[900px]:grid-cols-[1fr] max-[900px]:auto-rows-[1fr] max-[900px]:gap-5">
         {GAMES_REGISTRY.map((game) => {
           const isDrawIt = game.id === "drawit";
@@ -81,9 +78,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
             >
               {!isDrawIt && (
                 <>
-                  {/* Decorative green bars */}
                   {!isGumball && BARS.map((pos) => <div key={pos} className={`${BAR} ${pos}`} />)}
-                  {/* Decorative circular elements */}
                   {IMGS.map((pos, i) => (
                     <div
                       key={pos}
@@ -94,7 +89,6 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
                 </>
               )}
 
-              {/* Game content */}
               <h2
                 className={`relative z-10 m-0 font-jersey text-center text-[clamp(60px,6vw,100px)] leading-none font-normal tracking-[12px] ${
                   isDrawIt ? "text-[#111] [text-shadow:4px_4px_0_rgba(0,0,0,0.15)]" : "text-white [text-shadow:0px_4px_16px_rgba(0,0,0,0.4)]"
@@ -114,7 +108,6 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
         })}
       </div>
 
-      {/* Exit button */}
       <ExitButton onClick={() => transitionTo(AppState.IDLE)} />
     </div>
   );

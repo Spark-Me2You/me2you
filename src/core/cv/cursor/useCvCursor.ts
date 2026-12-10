@@ -151,7 +151,6 @@ export function useCvCursor(enabled: boolean = true): CvCursorState & { videoRef
     rafRef.current = requestAnimationFrame(processFrame);
   }, [handTrackRef]);
 
-  // Attach shared stream to our hidden video element
   useEffect(() => {
     if (videoRef.current && stream) {
       videoRef.current.srcObject = stream;
@@ -159,7 +158,6 @@ export function useCvCursor(enabled: boolean = true): CvCursorState & { videoRef
     }
   }, [stream]);
 
-  // Init HandLandmarker and start frame loop
   useEffect(() => {
     if (!enabled || !stream) {
       poseTrackerRef.current = IDLE_TRACKER;

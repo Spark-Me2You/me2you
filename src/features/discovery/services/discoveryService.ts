@@ -32,7 +32,7 @@ export const discoveryService = {
 
     try {
       let query = supabase
-        .from("gesture_image")                      // changed
+        .from("gesture_image")
         .select(
           `
           id,
@@ -94,7 +94,7 @@ export const discoveryService = {
         throw new Error("Image owner data is missing");
       }
 
-      const imageUrl = await storageService.getPhotoUrl(selectedImage.storage_path); // removed cropped_path fallback
+      const imageUrl = await storageService.getPhotoUrl(selectedImage.storage_path);
 
       console.log(
         "[discoveryService] Random image selected:",
@@ -110,7 +110,7 @@ export const discoveryService = {
           owner_id: selectedImage.owner_id,
           org_id: selectedImage.org_id,
           storage_path: selectedImage.storage_path,
-          cropped_path: null,                       // removed, hardcoded to null
+          cropped_path: null,
           category: selectedImage.category,
           is_public: selectedImage.is_public,
           created_at: selectedImage.created_at,
@@ -141,7 +141,7 @@ export const discoveryService = {
 
     try {
       const { count, error } = await supabase
-        .from("gesture_image")                      // changed
+        .from("gesture_image")
         .select("*", { count: "exact", head: true })
         .eq("org_id", orgId)
         .eq("category", category)
@@ -179,7 +179,7 @@ export const discoveryService = {
 
     try {
       const { count } = await supabase
-        .from("gesture_image")                      // changed
+        .from("gesture_image")
         .select("*", { count: "exact", head: true })
         .eq("org_id", orgId)
         .eq("category", category)
@@ -198,7 +198,7 @@ export const discoveryService = {
       const randomOffset = Math.floor(Math.random() * (maxOffset + 1));
 
       const { data, error } = await supabase
-        .from("gesture_image")                      // changed
+        .from("gesture_image")
         .select(
           `
           id,
@@ -257,7 +257,7 @@ export const discoveryService = {
             throw new Error(`Image ${img.id} has no owner data`);
           }
 
-          const imageUrl = await storageService.getPhotoUrl(img.storage_path); // removed cropped_path fallback
+          const imageUrl = await storageService.getPhotoUrl(img.storage_path);
 
           return {
             image: {
@@ -265,7 +265,7 @@ export const discoveryService = {
               owner_id: img.owner_id,
               org_id: img.org_id,
               storage_path: img.storage_path,
-              cropped_path: null,                   // removed, hardcoded to null
+              cropped_path: null,
               category: img.category,
               is_public: img.is_public,
               created_at: img.created_at,

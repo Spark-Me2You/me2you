@@ -38,13 +38,10 @@ function App() {
   return (
     <ErrorBoundary key={pathname} fallback={<PageCrashFallback />}>
       <Routes>
-        {/* Public route: Admin login */}
         <Route path="/login" element={<AdminLoginPage />} />
 
-        {/* Public route: Mobile user sign-in */}
         <Route path="/user" element={<UserLandingPage />} />
 
-        {/* Public route: Mobile user registration */}
         <Route path="/register" element={<RegistrationPage />} />
 
         {/* User-only route: Mobile user profile */}
@@ -130,10 +127,8 @@ function App() {
         <Route path="/claim/success" element={<ClaimSuccessPage />} />
         <Route path="/claim/error" element={<ClaimErrorPage />} />
 
-        {/* Default redirect to user landing page */}
         <Route path="/" element={<Navigate to="/user" replace />} />
 
-        {/* Catch-all: redirect to user landing page */}
         <Route path="*" element={<Navigate to="/user" replace />} />
       </Routes>
     </ErrorBoundary>

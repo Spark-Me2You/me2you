@@ -353,7 +353,6 @@ export const profileService = {
     const sessionExpiresAt = options?.sessionExpiresAt;
     await ensureFreshSession(sessionExpiresAt);
 
-    // Delete existing photo if present
     if (existingImageId && existingStoragePath) {
       try {
         await profileService.deletePhoto(existingImageId, existingStoragePath);
@@ -379,14 +378,12 @@ export const profileService = {
       );
     }
 
-    // Upload new photo
     const storagePath = await withTimeout(
       storageService.uploadPhoto(photo, userId, orgId),
       PHOTO_UPLOAD_TIMEOUT_MS,
       "Upload profile photo",
     );
 
-    // Create new image record
     const { data, error } = await withTransientRetry(
       async () =>
         withTimeout(
@@ -467,14 +464,12 @@ export const profileService = {
    * @throws Error if deletion fails
    */
   deletePhoto: async (imageId: string, storagePath: string): Promise<void> => {
-    // Delete from storage
     try {
       await storageService.deletePhoto(storagePath);
     } catch (e) {
       console.warn("[profileService] Failed to delete from storage:", e);
     }
 
-    // Delete from database
     const { error: dbError } = await supabase
       .from("gesture_image")
       .delete()

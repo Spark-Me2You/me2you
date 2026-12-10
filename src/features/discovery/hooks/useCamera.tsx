@@ -66,7 +66,6 @@ export const useCamera = (options: UseCameraOptions = {}) => {
 
     initCamera();
 
-    // Cleanup on unmount
     return () => {
       mounted = false;
       if (streamRef.current) {

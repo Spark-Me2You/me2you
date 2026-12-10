@@ -71,7 +71,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const kioskSession = await kioskAuthService.getCurrentKioskSession();
 
         if (kioskSession) {
-          // Kiosk session found
           if (isMounted) {
             console.log('[AuthProvider] Found existing kiosk session for org:', kioskSession.org_id);
             setUser(kioskSession.user);
@@ -82,7 +81,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             setAdmin(null); // No admin in kiosk mode
           }
         } else {
-          // Check for admin session
           const adminSession = await adminAuthService.getCurrentAdmin();
 
           if (adminSession) {
@@ -96,11 +94,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               setKioskOrgId(null); // No org in admin mode
             }
           } else {
-            // Check for regular user session
             const userSession = await userRegistrationAuthService.getCurrentSession();
 
             if (userSession) {
-              // User is authenticated, check if they have a profile
               const profile = await userRegistrationAuthService.getCurrentUserProfile();
 
               if (isMounted) {
@@ -122,7 +118,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
       } catch (error) {
         console.error('[AuthProvider] Failed to initialize auth:', error);
-        // Clear auth state on error
         if (isMounted) {
           setUser(null);
           setAdmin(null);
@@ -141,7 +136,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     };
 
-    // Start initialization
     initializeAuth();
 
     /**
@@ -165,7 +159,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
         try {
           if (event === 'SIGNED_OUT') {
-            // Clear auth state when user signs out
             console.log('[AuthProvider] User signed out, clearing state');
             setUser(null);
             setAdmin(null);
@@ -181,7 +174,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             const { is_kiosk, org_id } = newSession.user.app_metadata || {};
 
             if (is_kiosk && org_id) {
-              // Kiosk session
               console.log('[AuthProvider] Kiosk session detected for org:', org_id);
               if (isMounted) {
                 setUser(newSession.user);
@@ -193,7 +185,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 console.log('[AuthProvider] Auth mode changed: kiosk');
               }
             } else {
-              // Check if admin session - verify admin table
               console.log('[AuthProvider] Checking if admin or user session...');
               const adminSession = await adminAuthService.getCurrentAdmin();
               if (adminSession && isMounted) {
@@ -218,7 +209,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               }
             }
           } else if (event === 'TOKEN_REFRESHED' && newSession) {
-            // Update session when token is refreshed
             console.log('[AuthProvider] Token refreshed');
             setSession(newSession);
           }
@@ -228,7 +218,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     );
 
-    // Cleanup: Unsubscribe when component unmounts
     return () => {
       isMounted = false;
       subscription.unsubscribe();
@@ -242,7 +231,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // Errors propagate to the login page
     const result = await adminAuthService.signInWithEmail(email, password);
 
-    // Update local state with authenticated admin
     console.log('[AuthProvider] Admin signed in:', result.admin.email);
     setUser(result.user);
     setAdmin(result.admin);
@@ -294,7 +282,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // 3. Sign in as kiosk user
       const kioskSession = await kioskAuthService.mintKioskSession(orgId);
 
-      // Update local state with kiosk session
       console.log('[AuthProvider] Kiosk session minted for org:', kioskSession.org_id);
       console.log('[AuthProvider] Kiosk user ID:', kioskSession.user.id);
       console.log('[AuthProvider] Kiosk token in app_metadata:', JSON.stringify(kioskSession.user.app_metadata));
@@ -303,12 +290,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setSession(kioskSession.session);
       setKioskOrgId(kioskSession.org_id);
       setAuthMode('kiosk');
-      setAdmin(null); // Clear admin state
+      setAdmin(null);
 
       console.log('[AuthProvider] Auth mode changed: kiosk');
     } catch (error) {
       console.error('[AuthProvider] Failed to mint kiosk session:', error);
-      // Re-throw error to be handled by the UI
       throw error;
     }
   };
@@ -322,7 +308,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       await kioskAuthService.exitKioskMode();
 
-      // Clear all auth state
       setUser(null);
       setAdmin(null);
       setUserProfileState(null);
@@ -333,7 +318,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       console.log('[AuthProvider] Kiosk mode exited');
     } catch (error) {
       console.error('[AuthProvider] Failed to exit kiosk mode:', error);
-      // Re-throw error to be handled by the UI
       throw error;
     }
   };
@@ -348,7 +332,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const result = await userRegistrationAuthService.signUp(email, password);
 
-      // Update local state with authenticated user
       console.log('[AuthProvider] User signed up:', result.user.id);
       setUser(result.user);
       setSession(result.session);
@@ -373,10 +356,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const result = await userRegistrationAuthService.signIn(email, password);
 
-      // Fetch user profile
       const profile = await userRegistrationAuthService.getCurrentUserProfile();
 
-      // Update local state with authenticated user
       console.log('[AuthProvider] User signed in:', result.user.id);
       setUser(result.user);
       setSession(result.session);

@@ -30,7 +30,6 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -38,7 +37,6 @@ serve(async (req) => {
   try {
     console.log('[verify-registration-token] Function invoked');
 
-    // 1. Parse request body
     const { token } = await req.json();
 
     if (!token) {
@@ -58,7 +56,6 @@ serve(async (req) => {
 
     console.log('[verify-registration-token] Token received');
 
-    // 2. Verify JWT
     const secret = new TextEncoder().encode(Deno.env.get('QR_TOKEN_SECRET'));
     if (!secret) {
       console.error('[verify-registration-token] QR_TOKEN_SECRET not configured');
@@ -76,7 +73,6 @@ serve(async (req) => {
     } catch (jwtError) {
       console.error('[verify-registration-token] JWT verification failed:', jwtError.message);
 
-      // Provide specific error for expired tokens
       if (jwtError.code === 'ERR_JWT_EXPIRED') {
         return new Response(
           JSON.stringify({
@@ -105,7 +101,6 @@ serve(async (req) => {
       );
     }
 
-    // 3. Extract org_id from payload
     const org_id = payload.sub;
 
     if (!org_id) {
@@ -125,7 +120,6 @@ serve(async (req) => {
 
     console.log('[verify-registration-token] Extracted org_id:', org_id);
 
-    // 4. Fetch organization details using service role
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
@@ -162,7 +156,6 @@ serve(async (req) => {
 
     console.log('[verify-registration-token] Organization found:', org.name);
 
-    // 5. Return success response
     return new Response(
       JSON.stringify({
         success: true,

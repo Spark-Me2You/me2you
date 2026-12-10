@@ -38,7 +38,6 @@ export interface RegistrationState {
  * useRegistration return type
  */
 export interface UseRegistrationReturn {
-  // State
   currentStep: RegistrationStep;
   formData: Partial<RegistrationFormData>;
   isSubmitting: boolean;
@@ -47,18 +46,15 @@ export interface UseRegistrationReturn {
   registrationComplete: boolean;
   croppedPhotoUrl: string | null;
 
-  // Step navigation
   goToStep: (step: RegistrationStep) => void;
   nextStep: () => void;
   previousStep: () => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 
-  // Form data
   updateFormData: (data: Partial<RegistrationFormData>) => void;
   clearError: () => void;
 
-  // Step handlers
   handleSignUp: (email: string, password: string) => Promise<boolean>;
   handleProfileSubmit: () => Promise<boolean>;
   handlePhotoSubmit: (photo: Blob | null, category: string) => Promise<boolean>;
@@ -93,7 +89,6 @@ export const useRegistration = (): UseRegistrationReturn => {
 
   const [croppedPhotoUrl, setCroppedPhotoUrl] = useState<string | null>(null);
 
-  // Cleanup cropped photo URL on unmount
   useEffect(() => {
     return () => {
       if (croppedPhotoUrl) {
@@ -102,7 +97,6 @@ export const useRegistration = (): UseRegistrationReturn => {
     };
   }, [croppedPhotoUrl]);
 
-  // Step navigation
   const goToStep = useCallback((step: RegistrationStep) => {
     setState((prev) => ({ ...prev, currentStep: step, error: null }));
   }, []);
@@ -132,7 +126,6 @@ export const useRegistration = (): UseRegistrationReturn => {
   const isFirstStep = state.currentStep === STEP_ORDER[0];
   const isLastStep = state.currentStep === STEP_ORDER[STEP_ORDER.length - 1];
 
-  // Form data management
   const updateFormData = useCallback((data: Partial<RegistrationFormData>) => {
     setState((prev) => ({
       ...prev,
@@ -144,7 +137,6 @@ export const useRegistration = (): UseRegistrationReturn => {
     setState((prev) => ({ ...prev, error: null }));
   }, []);
 
-  // Step handlers
   const handleSignUp = useCallback(
     async (email: string, password: string): Promise<boolean> => {
       setState((prev) => ({ ...prev, isSubmitting: true, error: null }));
@@ -153,7 +145,6 @@ export const useRegistration = (): UseRegistrationReturn => {
         // Sign up via AuthProvider (updates auth context)
         await signUpUser(email, password);
 
-        // Get current authenticated user
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -172,7 +163,6 @@ export const useRegistration = (): UseRegistrationReturn => {
           formData: { ...prev.formData, email, password },
         }));
 
-        // Move to next step
         nextStep();
         return true;
       } catch (error) {
@@ -199,7 +189,6 @@ export const useRegistration = (): UseRegistrationReturn => {
             // SECURITY CRITICAL: Must authenticate first before revealing any info
             await signInUser(email, password);
 
-            // Get authenticated user
             const {
               data: { user: signedInUser },
             } = await supabase.auth.getUser();
@@ -223,10 +212,9 @@ export const useRegistration = (): UseRegistrationReturn => {
                 error: null,
                 formData: { ...prev.formData, email, password },
               }));
-              nextStep(); // Resume at profile step
+              nextStep();
               return true;
             } else if (isComplete === true) {
-              // Complete onboarding - redirect to login
               await userRegistrationAuthService.signOut();
               setState((prev) => ({
                 ...prev,
@@ -304,7 +292,6 @@ export const useRegistration = (): UseRegistrationReturn => {
 
         setUserProfile(profile);
 
-        // Upload gesture photo to gesture_image table
         const gestureImageRecord =
           await registrationService.uploadGesturePhoto(
             photo,
@@ -313,16 +300,13 @@ export const useRegistration = (): UseRegistrationReturn => {
             category,
           );
 
-        // Run face cropping to get bobblehead
         console.log('[useRegistration] Running face crop...');
         const cropResult = await faceCropService.cropFace(photo);
         console.log('[useRegistration] Face crop complete');
 
-        // Create preview URL for cropped photo
         const previewUrl = URL.createObjectURL(cropResult.croppedBlob);
         setCroppedPhotoUrl(previewUrl);
 
-        // Store gesture photo result
         setState((prev) => ({
           ...prev,
           isSubmitting: false,
@@ -336,7 +320,6 @@ export const useRegistration = (): UseRegistrationReturn => {
           cropMetadata: cropResult.cropMetadata,
         }));
 
-        // Advance to bobblehead step
         nextStep();
         return true;
       } catch (error) {
@@ -359,7 +342,7 @@ export const useRegistration = (): UseRegistrationReturn => {
 
     // Just validate and advance — profile DB write happens in handlePhotoSubmit
     // so the user row always exists immediately before the photo upload.
-    nextStep(); // → photo
+    nextStep();
     return true;
   }, [state.formData, nextStep]);
 
@@ -374,7 +357,6 @@ export const useRegistration = (): UseRegistrationReturn => {
           } = await supabase.auth.getUser();
           if (!user) throw new Error("User not authenticated");
 
-          // Upload cropped photo with landmarks to cropped_image table
           console.log('[useRegistration] Uploading cropped photo...');
           await registrationService.uploadCroppedPhotoWithLandmarks(
             state.croppedPhoto,
@@ -406,7 +388,6 @@ export const useRegistration = (): UseRegistrationReturn => {
   );
 
   return {
-    // State
     currentStep: state.currentStep,
     formData: state.formData,
     isSubmitting: state.isSubmitting,
@@ -415,18 +396,15 @@ export const useRegistration = (): UseRegistrationReturn => {
     registrationComplete: state.registrationComplete,
     croppedPhotoUrl,
 
-    // Step navigation
     goToStep,
     nextStep,
     previousStep,
     isFirstStep,
     isLastStep,
 
-    // Form data
     updateFormData,
     clearError,
 
-    // Step handlers
     handleSignUp,
     handleProfileSubmit,
     handlePhotoSubmit,

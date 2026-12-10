@@ -26,7 +26,6 @@ export const UserProtectedRoute: React.FC<UserProtectedRouteProps> = ({ children
   const { isAuthenticated, isLoading, authMode } = useAuth();
   const location = useLocation();
 
-  // Show loading state while checking authentication
   if (isLoading) {
     return (
       <div className="flex h-dvh items-center justify-center bg-page-gradient">
@@ -42,6 +41,5 @@ export const UserProtectedRoute: React.FC<UserProtectedRouteProps> = ({ children
     return <Navigate to={`/user?next=${next}`} replace />;
   }
 
-  // Render children if authenticated as user
   return <>{children}</>;
 };

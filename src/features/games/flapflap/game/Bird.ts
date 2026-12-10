@@ -61,16 +61,12 @@ export class Bird {
   }
 
   public update(deltaTime: number): void {
-    // Apply gravity
     this.velocity += this.config.GRAVITY * deltaTime;
 
-    // Clamp fall speed
     this.velocity = Math.min(this.velocity, this.config.MAX_FALL_SPEED);
 
-    // Update position
     this.y += this.velocity * deltaTime;
 
-    // Rotation based on velocity
     const rotation = Math.min(Math.max(this.velocity / 500, -0.5), 1.5);
     this.graphics.rotation = rotation;
 

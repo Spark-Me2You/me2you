@@ -19,7 +19,6 @@ export const useSessionStorage = <T,>(
     }
   });
 
-  // Update sessionStorage when value changes
   const setValue = (value: T) => {
     try {
       setStoredValue(value);

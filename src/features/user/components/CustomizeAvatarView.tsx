@@ -79,8 +79,6 @@ export const CustomizeAvatarView: React.FC = () => {
     });
   }, [user?.id, isFullyCached]);
 
-  // --- Drag handlers ---
-
   const onDragStart = useCallback(
     (clientX: number, clientY: number) => {
       if (!settings.selected_accessory) return;
@@ -115,7 +113,6 @@ export const CustomizeAvatarView: React.FC = () => {
     dragStart.current = null;
   }, []);
 
-  // Mouse events
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
     onDragStart(e.clientX, e.clientY);
@@ -126,7 +123,6 @@ export const CustomizeAvatarView: React.FC = () => {
   );
   const handleMouseUp = useCallback(() => onDragEnd(), [onDragEnd]);
 
-  // Touch events
   const handleTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
     if (!t) return;
@@ -142,7 +138,6 @@ export const CustomizeAvatarView: React.FC = () => {
   );
   const handleTouchEnd = useCallback(() => onDragEnd(), [onDragEnd]);
 
-  // Attach/detach global drag listeners
   useEffect(() => {
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", handleMouseUp);
@@ -162,8 +157,6 @@ export const CustomizeAvatarView: React.FC = () => {
       el.removeEventListener("touchend", handleTouchEnd);
     };
   }, [handleTouchMove, handleTouchEnd]);
-
-  // --- Save ---
 
   const handleSave = async () => {
     if (!user || !userProfile?.org_id) return;
@@ -204,7 +197,6 @@ export const CustomizeAvatarView: React.FC = () => {
         <div className="mx-auto flex w-full max-w-[350px] flex-col items-center gap-5 rounded-[24px] bg-glass px-[28px] py-8 shadow-glass backdrop-brightness-98 backdrop-hue-rotate-10 backdrop-saturate-105">
           <h2 className="m-0 text-center font-jersey text-[36px] tracking-[2px] text-[#e44805] lowercase">customize avatar</h2>
 
-          {/* Mii preview with accessory overlay + drag + scale slider */}
           <div className="flex items-center gap-3">
             <div
               ref={previewRef}
@@ -225,7 +217,6 @@ export const CustomizeAvatarView: React.FC = () => {
               )}
             </div>
 
-            {/* Vertical scale slider */}
             {hasAccessory && (
               <div className="flex h-[220px] flex-col items-center justify-center gap-[6px]">
                 <span className="text-center font-jersey text-[13px] leading-none text-[#e44805] select-none">big</span>
@@ -249,12 +240,10 @@ export const CustomizeAvatarView: React.FC = () => {
             )}
           </div>
 
-          {/* Drag hint */}
           {hasAccessory && (
             <p className="m-0 mt-[-8px] text-center font-jersey text-[14px] text-[#999] select-none">drag to reposition</p>
           )}
 
-          {/* Accessory chip selector */}
           <div className="flex w-full flex-wrap justify-center gap-2">
             {ACCESSORY_LABELS.map(({ key, label }) => (
               <button
@@ -270,7 +259,6 @@ export const CustomizeAvatarView: React.FC = () => {
             ))}
           </div>
 
-          {/* Reset placement */}
           {hasAccessory && (
             <button
               type="button"

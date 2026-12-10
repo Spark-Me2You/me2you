@@ -176,7 +176,6 @@ export const userRegistrationAuthService = {
   ): Promise<UserProfile> => {
     console.log("[userRegistrationAuth] Creating user profile...");
 
-    // Get current user to use their ID
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -478,7 +477,6 @@ export const userRegistrationAuthService = {
       org_id: data.org_id,
       storage_path: data.storage_path,
       is_public: data.is_public,
-      // Map FaceLandmarks to PostgreSQL point columns
       left_eye_point: `(${data.landmarks.leftEye.x},${data.landmarks.leftEye.y})`,
       right_eye_point: `(${data.landmarks.rightEye.x},${data.landmarks.rightEye.y})`,
       centroid_point: `(${data.landmarks.faceCenter.x},${data.landmarks.faceCenter.y})`,

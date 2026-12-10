@@ -28,7 +28,6 @@ export const HubView: React.FC = () => {
   const handleCharacterClick = useCallback(
     async (data: CharacterClickData) => {
       try {
-        // Fetch the owner's user profile
         const users = await hubService.getAllOrgUsers(kioskOrgId || '');
         const owner = users.find(u => u.user.id === data.owner_id);
 
@@ -37,19 +36,16 @@ export const HubView: React.FC = () => {
           return;
         }
 
-        // Fetch gesture_image (full photo) for profile display
         const gestureImagePath = await hubService.getGestureImageByOwnerId(
           data.owner_id,
           kioskOrgId || ''
         );
 
-        // Generate signed URL for the gesture image
         let profileImageUrl = '';
         if (gestureImagePath) {
           profileImageUrl = await storageService.getPhotoUrl(gestureImagePath);
         }
 
-        // Build RandomImageData for ProfileCardView using gesture_image
         const profileData: RandomImageData = {
           image: {
             id: data.cropped_image_id,
@@ -82,7 +78,6 @@ export const HubView: React.FC = () => {
     return <ClotheslineView onExit={() => setShowClothesline(false)} exitLabel="network" />;
   }
 
-  // Show profile detail if one is selected
   if (selectedProfile) {
     return (
       <ProfileCardView

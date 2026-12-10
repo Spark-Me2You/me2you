@@ -4,7 +4,6 @@
  */
 
 export const poseLandmarkerConfig = {
-  // Fetch directly from Google Cloud Storage CDN
   modelAssetPath:
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
   numPoses: 1,
@@ -22,7 +21,6 @@ export const faceMeshConfig = {
 };
 
 export const gestureRecognizerConfig = {
-  // Fetch directly from Google Cloud Storage CDN
   modelAssetPath:
     "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task",
   runningMode: "VIDEO" as const,

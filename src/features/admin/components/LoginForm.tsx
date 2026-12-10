@@ -25,7 +25,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error, isLoading
   return (
     <form className="flex w-full flex-col items-start" onSubmit={handleSubmit}>
 
-      {/* Email field */}
       <div className={`${FIELD_BOX} mt-[100px] ml-[350px]`}>
         <span className={FIELD_LABEL}>email:</span>
         <input
@@ -39,7 +38,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error, isLoading
         />
       </div>
 
-      {/* Password field */}
       <div className={`${FIELD_BOX} mt-5 ml-[350px]`}>
         <span className={FIELD_LABEL}>password:</span>
         <input
@@ -53,12 +51,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, error, isLoading
         />
       </div>
 
-      {/* Error message */}
       {error && (
         <div className="mt-3 ml-[350px] bg-error px-[14px] py-2 font-averia text-[16px] tracking-[2px] text-white">{error}</div>
       )}
 
-      {/* Submit button */}
       <div className="mt-6 ml-[525px]">
         <button
           type="submit"

@@ -43,7 +43,6 @@ export const BadgeDisplay: React.FC<BadgeDisplayProps> = ({
   // Fetch badges if user data is provided instead of pre-computed badges
   useEffect(() => {
     if (precomputedBadges) {
-      // Use pre-computed badges
       setBadges(precomputedBadges);
       return;
     }

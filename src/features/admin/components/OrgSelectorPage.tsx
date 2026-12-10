@@ -71,12 +71,10 @@ export const OrgSelectorPage: React.FC = () => {
   return (
     <GlassCard>
 
-      {/* "choose your organization" title — centered, absolute */}
       <div className="absolute top-10 left-1/2 flex h-[84px] w-[680px] -translate-x-1/2 items-center justify-center bg-magenta whitespace-nowrap">
         <span className="font-averia text-[37px] font-light tracking-[6px] text-white lowercase">choose your organization</span>
       </div>
 
-      {/* Org buttons */}
       <div className="flex flex-col items-center gap-4 pt-[260px]">
 
         {error && <div className="bg-[rgba(255,255,255,0.6)] px-5 py-2.5 font-averia text-[18px] tracking-[2px] text-error">{error}</div>}
@@ -102,7 +100,6 @@ export const OrgSelectorPage: React.FC = () => {
 
       </div>
 
-      {/* Back to admin sign-in — absolute */}
       <div
         className="absolute top-[360px] left-[60px] flex cursor-pointer flex-col items-start select-none"
         onClick={async () => { await signOut(); navigate('/login', { replace: true }); }}

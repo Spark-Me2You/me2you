@@ -27,7 +27,6 @@ interface AdminOnlyRouteProps {
 export const AdminOnlyRoute: FC<AdminOnlyRouteProps> = ({ children }) => {
   const { isLoading, isAuthenticated, authMode } = useAuth();
 
-  // Show loading spinner while checking auth
   if (isLoading) {
     return (
       <div
@@ -55,7 +54,6 @@ export const AdminOnlyRoute: FC<AdminOnlyRouteProps> = ({ children }) => {
     return <Navigate to="/app" replace />;
   }
 
-  // Authenticated as admin - render children
   console.log('[AdminOnlyRoute] Admin authenticated, rendering protected content');
   return <>{children}</>;
 };

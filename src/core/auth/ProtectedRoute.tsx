@@ -24,7 +24,6 @@ interface ProtectedRouteProps {
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, isLoading, authMode } = useAuth();
 
-  // Show loading state while checking authentication
   if (isLoading) {
     return (
       <div
@@ -54,6 +53,5 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // Render children if authenticated as admin or kiosk
   return <>{children}</>;
 };

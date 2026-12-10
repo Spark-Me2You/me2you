@@ -65,7 +65,6 @@ export const FlapFlapGame: React.FC<GameProps> = ({
   const [canvasScale, setCanvasScale] = useState(1);
   const [qrTop, setQrTop] = useState(800);
 
-  // Pose detection hooks
   const {
     landmarksRef,
     frameSequenceRef,
@@ -146,14 +145,12 @@ export const FlapFlapGame: React.FC<GameProps> = ({
   const processFrameRef = useRef(processFrame);
   const poseReadyRef = useRef(poseReady);
 
-  // Update refs when callbacks change
   useEffect(() => {
     processLandmarksRef.current = processLandmarks;
     processFrameRef.current = processFrame;
     poseReadyRef.current = poseReady;
   }, [processLandmarks, processFrame, poseReady]);
 
-  // Initialize game engine and PixiJS ticker game loop
   useEffect(() => {
     if (!app || !isReady) return;
 

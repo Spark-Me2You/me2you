@@ -89,10 +89,8 @@ export const registrationService = {
     orgId: string,
     category: string = 'wave'
   ): Promise<{ id: string; storage_path: string }> => {
-    // Upload to storage
     const storagePath = await storageService.uploadPhoto(photo, userId, orgId);
 
-    // Create image record with gesture category
     const imageRecord = await userRegistrationAuthService.createImageRecord({
       owner_id: userId,
       org_id: orgId,
@@ -120,10 +118,8 @@ export const registrationService = {
     orgId: string,
     category: string
   ): Promise<{ id: string; storage_path: string }> => {
-    // Upload to storage
     const storagePath = await storageService.uploadPhoto(photo, userId, orgId);
 
-    // Create gesture_image record
     const gestureImageRecord = await userRegistrationAuthService.createGestureImageRecord({
       owner_id: userId,
       org_id: orgId,
@@ -151,10 +147,8 @@ export const registrationService = {
     orgId: string,
     landmarks: FaceLandmarks
   ): Promise<{ id: string; storage_path: string }> => {
-    // Generate base filename for cropped version
     const baseFileName = crypto.randomUUID();
 
-    // Upload cropped photo to storage (PNG with transparency)
     const storagePath = await storageService.uploadCroppedPhoto(
       croppedBlob,
       userId,
@@ -162,7 +156,6 @@ export const registrationService = {
       baseFileName
     );
 
-    // Create cropped_image record with landmark metadata
     const croppedImageRecord = await userRegistrationAuthService.createCroppedImageRecord({
       owner_id: userId,
       org_id: orgId,
@@ -189,10 +182,8 @@ export const registrationService = {
     formData: RegistrationFormData,
     orgId: string
   ): Promise<RegistrationResult> => {
-    // Step 1: Sign up
     const user = await registrationService.signUp(formData.email, formData.password);
 
-    // Step 2: Create profile
     const profile = await registrationService.createProfile(
       {
         name: formData.name,
@@ -204,7 +195,6 @@ export const registrationService = {
       orgId
     );
 
-    // Step 3: Upload photo if provided
     let imageId: string | undefined;
     if (formData.photo) {
       const imageRecord = await registrationService.uploadPhotoAndCreateRecord(

@@ -126,7 +126,6 @@ export const FlapFlap2PGame: React.FC<GameProps> = ({ onExit }) => {
     poseReadyRef.current = poseReady;
   }, [processP1, processP2, processFrame, poseReady]);
 
-  // Initialize game engine and PixiJS ticker game loop
   useEffect(() => {
     if (!app || !isReady) return;
 

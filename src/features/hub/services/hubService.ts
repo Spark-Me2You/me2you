@@ -116,7 +116,6 @@ export const hubService = {
               return;
             }
 
-            // Generate signed URL for the image
             let profileImageUrl: string | null = null;
             try {
               profileImageUrl = await storageService.getPhotoUrl(
@@ -155,7 +154,6 @@ export const hubService = {
         usersWithImages.size,
       );
 
-      // Step 3: Query for users WITHOUT profile images
       const { data: allUsersData, error: usersError } = await supabase
         .from("user")
         .select("id, name, status, pronouns, major, interests, created_at, accessory")
@@ -169,16 +167,13 @@ export const hubService = {
 
       console.log("[hubService] Total public users:", allUsersData?.length || 0);
 
-      // Step 4: Merge results
       const result: HubUserData[] = [];
 
       if (allUsersData) {
         for (const user of allUsersData) {
           if (usersWithImages.has(user.id)) {
-            // User has a profile image, use the data we already have
             result.push(usersWithImages.get(user.id)!);
           } else {
-            // User doesn't have a profile image, add them with null URL
             console.log(
               `[hubService] User without profile image: ${user.name}`,
             );
@@ -200,7 +195,6 @@ export const hubService = {
         }
       }
 
-      // Step 5: Sort by most recent (created_at DESC)
       result.sort((a, b) => {
         return (
           new Date(b.user.created_at).getTime() -

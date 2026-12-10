@@ -32,7 +32,6 @@ export function InfoOverlay({ onClose }: InfoOverlayProps) {
           about
         </p>
 
-        {/* Card 1: me2you is... */}
         <div className={`${CARD} top-[228px] left-[424px] h-[274px] w-[599px] [transform:rotate(-3.26deg)]`}>
           <div className={CARD_TAPE} />
           <div className={`${CARD_TEXT} inset-[4%_9%_0_7%] text-[33px] leading-[1.4] tracking-brand`}>
@@ -43,7 +42,6 @@ export function InfoOverlay({ onClose }: InfoOverlayProps) {
           </div>
         </div>
 
-        {/* Card 2: you can... */}
         <div className={`${CARD} top-[205px] left-[1094px] h-[590px] w-[440px] [transform:rotate(8.71deg)]`}>
           <div className={CARD_TAPE} />
           <div className={`${CARD_TEXT} inset-[3%_8%_5%_19%] text-body-lg leading-[1.5] tracking-brand`}>
@@ -58,7 +56,6 @@ export function InfoOverlay({ onClose }: InfoOverlayProps) {
           </div>
         </div>
 
-        {/* Card 3: privacy */}
         <div className={`${CARD} top-[540px] left-[482px] h-[376px] w-[541px] [transform:rotate(2.94deg)]`}>
           <div className={CARD_TAPE} />
           <div className={`${CARD_TEXT} inset-[3%_13%_10%_8%] text-body-lg leading-[1.5] tracking-brand`}>
@@ -83,7 +80,6 @@ export function InfoOverlay({ onClose }: InfoOverlayProps) {
           have fun!
         </p>
 
-        {/* Close / next arrow button */}
         <button
           className="absolute top-[850px] left-[1530px] z-[4] flex cursor-pointer items-center justify-center border-0 bg-transparent p-0"
           onClick={onClose}

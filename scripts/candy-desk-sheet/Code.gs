@@ -45,10 +45,6 @@ const DATE_FORMAT = 'ddd mmm d, h:mm am/pm';
 // Consecutive failed syncs (one a minute) before the owner gets an email.
 const ALERT_AFTER_FAILURES = 10;
 
-// ------------------------------------------------------------
-// Menu + setup
-// ------------------------------------------------------------
-
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Candy desk')
@@ -150,9 +146,7 @@ function formatSheet_(sheet) {
     .setUnprotectedRanges([sheet.getRange(2, COL.STATUS, rows, 1), sheet.getRange(2, COL.NOTES, rows, 1)]);
 }
 
-// ------------------------------------------------------------
-// Staff edits (installable onEdit trigger)
-// ------------------------------------------------------------
+// Staff edits arrive through an installable onEdit trigger.
 
 function handleEdit(e) {
   const range = e.range;
@@ -200,9 +194,7 @@ function handleEdit(e) {
   }
 }
 
-// ------------------------------------------------------------
-// Sync (time-driven trigger every minute; "Sync now" in the menu)
-// ------------------------------------------------------------
+// Sync runs on a time-driven trigger every minute, or from "Sync now" in the menu.
 
 /** The menu's "Sync now": like the minute trigger, but says what happened. */
 function syncNow() {
@@ -284,10 +276,6 @@ function sync() {
     lock.releaseLock();
   }
 }
-
-// ------------------------------------------------------------
-// Helpers
-// ------------------------------------------------------------
 
 /**
  * Saves a row's changed Status to Supabase. Returns the voucher's new

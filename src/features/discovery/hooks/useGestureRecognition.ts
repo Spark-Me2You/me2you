@@ -35,7 +35,6 @@ export const useGestureRecognition = () => {
   const gestureRecognizerRef = useRef<GestureRecognizer | null>(null);
   const previousGestureRef = useRef<GestureRecognitionResult | null>(null);
 
-  // Initialize MediaPipe GestureRecognizer
   useEffect(() => {
     let mounted = true;
 
@@ -73,7 +72,6 @@ export const useGestureRecognition = () => {
 
     initializeGestureRecognizer();
 
-    // Cleanup on unmount
     return () => {
       mounted = false;
       if (gestureRecognizerRef.current) {
@@ -94,13 +92,10 @@ export const useGestureRecognition = () => {
       }
 
       try {
-        // Detect gestures in the current video frame
         const results: GestureRecognizerResult =
           gestureRecognizerRef.current.recognizeForVideo(video, timestamp);
 
-        // Extract gesture information from results
         if (results.gestures && results.gestures.length > 0) {
-          // Get the first detected gesture
           const gesture = results.gestures[0][0]; // First hand, first gesture
           const handedness = results.handedness[0]?.[0];
 

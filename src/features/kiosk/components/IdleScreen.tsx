@@ -106,17 +106,14 @@ export function IdleScreen() {
 
   return (
     <div className="relative h-[1080px] w-[1920px] origin-top-left [transform:scale(min(calc(100vw_/_1920),calc(100vh_/_1080)))]">
-      {/* Background gradient */}
       <div className="absolute inset-0 bg-page-gradient" />
 
-      {/* Logo */}
       <img
         src={logo}
         alt="me2you"
         className="pointer-events-none absolute top-8 left-1/4 z-[5] w-[800px] max-w-[60vw] select-none [transform:scale(0.93)_translateX(-50%)]"
       />
 
-      {/* Power icon - top left */}
       <button
         onClick={handleLogout}
         className="absolute top-[3px] left-[3px] z-10 scale-[0.79] cursor-pointer border-0 bg-transparent p-2 opacity-70 transition-opacity duration-200 hover:opacity-100"
@@ -125,17 +122,14 @@ export function IdleScreen() {
         <PowerIcon />
       </button>
 
-      {/* ===== Main glass container (left side) ===== */}
       <div className="absolute top-[10.5%] -left-[18.77%] z-[1] flex items-center justify-center">
         <div className="relative h-[711px] w-[1511px] rounded-[40px] bg-glass shadow-glass-card [transform:scale(0.7)_rotate(-2.05deg)]">
-          {/* Otter mascot */}
           <img
             src={otterImage}
             alt=""
             className="pointer-events-none absolute top-[50px] left-[310px] z-[4] h-[313px] w-[448px] object-contain select-none"
           />
 
-          {/* Discover button */}
           <button
             onClick={() => transitionTo(AppState.DISCOVERY)}
             className={`${MENU_BUTTON} inset-[7.2%_12.96%_68.18%_50.97%] bg-action-discover`}
@@ -144,7 +138,6 @@ export function IdleScreen() {
             <span className={BTN_SUBTITLE}>pose. match. connect</span>
           </button>
 
-          {/* Games button */}
           <button
             onClick={() => transitionTo(AppState.GAMES)}
             className={`${MENU_BUTTON} inset-[37.67%_2.45%_37.71%_61.48%] bg-action-games`}
@@ -153,7 +146,6 @@ export function IdleScreen() {
             <span className={BTN_SUBTITLE}>compete & earn badges</span>
           </button>
 
-          {/* Network button */}
           <button
             onClick={() => transitionTo(AppState.HUB)}
             className={`${MENU_BUTTON} inset-[66.56%_12.38%_8.82%_51.55%] bg-action-network/93`}
@@ -162,7 +154,6 @@ export function IdleScreen() {
             <span className={BTN_SUBTITLE}>see yourself & others!</span>
           </button>
 
-          {/* Welcome speech bubble */}
           <div className="absolute inset-[39.03%_42.08%_37.34%_10.01%] z-[3] flex flex-col items-center justify-center rounded-glass bg-lime text-center font-averia text-body-xl leading-[1.4] tracking-brand text-ink shadow-glass-card">
             <p className="m-0 leading-[1.4]">welcome to me2you!</p>
             <p className="m-0 leading-[1.4]">
@@ -172,11 +163,9 @@ export function IdleScreen() {
         </div>
       </div>
 
-      {/* ===== Cork board tutorial (right side) ===== */}
       <div className="absolute -top-[4%] right-[7%] z-[2] h-[613px] w-[910px] origin-center overflow-hidden rounded-[8px] [transform:scale(0.67)_rotate(173.26deg)]">
         <img src={corkboardImage} alt="" className="h-[103%] w-[103%]" />
 
-        {/* Corner title (top-left of corkboard) */}
         <div className="pointer-events-none absolute right-[1%] bottom-[5%] z-[3] w-[500px] origin-center text-center font-jersey text-display-lg leading-[normal] font-normal tracking-[6.97px] text-white not-italic [transform:rotate(180.591deg)]">
           MOUSE TUTORIAL
         </div>
@@ -260,23 +249,19 @@ export function IdleScreen() {
         </div>
       </div>
 
-      {/* ===== QR code section (bottom right) ===== */}
       <div className="pointer-events-none fixed right-4 bottom-0 z-10 h-[15rem] w-[30rem]">
         <div className="absolute top-0 left-4 z-[4] flex origin-top-left scale-[0.65] items-center justify-center">
           <RegistrationQRDisplay className="box-content h-[277px] w-[277px] rounded-glass bg-magenta/93 p-6 shadow-glass-card [transform:rotate(-7.2deg)]" />
         </div>
 
-        {/* Otter hand */}
         <img src={otterHandImage} alt="" className="pointer-events-none absolute bottom-0 left-0 z-[6] w-[120px] scale-[1.2] object-contain select-none" />
 
-        {/* Text + arrow */}
         <p className="absolute top-4 right-0 z-[4] m-0 w-[15rem] text-center font-averia text-[32px] leading-[1.1] tracking-brand text-ink [transform:rotate(5.04deg)]">
           scan here to create and edit your profile!
         </p>
         <img src={arrow2} alt="" className="pointer-events-none absolute top-[11rem] right-[8rem] z-[4] h-4 w-[34px] [transform:rotate(171.44deg)]" />
       </div>
 
-      {/* ===== Live camera preview (bottom left) ===== */}
       <CameraPreview />
 
       {hinting && <InactivityHint onDone={endHint} />}

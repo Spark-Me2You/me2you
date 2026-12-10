@@ -36,7 +36,6 @@ export const usePixiApp = (options: UsePixiAppOptions): UsePixiAppReturn => {
     const container = containerRef.current;
     if (!container) return;
 
-    // Clear any existing canvases first
     while (container.firstChild) {
       container.removeChild(container.firstChild);
     }

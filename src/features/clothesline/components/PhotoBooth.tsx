@@ -110,7 +110,6 @@ export function PhotoBooth({ onCaptured, onCancel }: PhotoBoothProps) {
       <p className={`${SUBTITLE} mt-3`}>show us what you're wearing today!</p>
 
       <div className="mt-8 flex items-start gap-14">
-        {/* Live view */}
         <div className={`${WELL} relative h-[660px] w-[880px]`}>
           {stream ? (
             <video
@@ -127,7 +126,6 @@ export function PhotoBooth({ onCaptured, onCancel }: PhotoBoothProps) {
             </div>
           )}
 
-          {/* Framing guide */}
           {phase.kind === "ready" && stream && (
             <div
               className="pointer-events-none absolute inset-x-[24%] inset-y-[6%] rounded-glass border-[5px] border-dashed border-white/80"
@@ -161,7 +159,6 @@ export function PhotoBooth({ onCaptured, onCancel }: PhotoBoothProps) {
           )}
         </div>
 
-        {/* Instructions */}
         <div className="flex w-[520px] flex-col items-center gap-8 pt-4">
           <div className={`${NOTE} flex w-full rotate-[1.5deg] flex-col gap-5 px-7 pt-9 pb-7`}>
             <div className={NOTE_TAPE} aria-hidden="true" />

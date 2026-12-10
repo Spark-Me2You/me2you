@@ -61,7 +61,6 @@ export function useClaimQR(payload: ClaimPayload, options: UseClaimQROptions = {
     generate(payload);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Countdown timer
   useEffect(() => {
     if (!claim) return;
 
@@ -78,7 +77,6 @@ export function useClaimQR(payload: ClaimPayload, options: UseClaimQROptions = {
     return () => clearInterval(interval);
   }, [claim]);
 
-  // Realtime subscription for claim event
   useEffect(() => {
     if (!claim) return;
 

@@ -139,11 +139,11 @@ let initializationPromise: Promise<void> | null = null;
  */
 const initialize = async (): Promise<void> => {
   if (imageSegmenterInstance && faceLandmarkerInstance) {
-    return; // Already initialized
+    return;
   }
 
   if (isInitializing && initializationPromise) {
-    return initializationPromise; // Wait for ongoing initialization
+    return initializationPromise;
   }
 
   isInitializing = true;
@@ -153,7 +153,6 @@ const initialize = async (): Promise<void> => {
         "[faceCropService] Initializing ImageSegmenter and FaceLandmarker...",
       );
 
-      // Load both models in parallel
       const [segmenter, landmarker] = await withTimeout(
         Promise.all([
           createImageSegmenter(imageSegmenterConfig),
@@ -324,7 +323,6 @@ const applyMaskToCanvas = (
   bounds: HeadBounds,
   padding: number,
 ): HTMLCanvasElement => {
-  // Calculate padded bounds
   const padX = Math.round(bounds.width * padding);
   const padY = Math.round(bounds.height * padding);
   const cropX = Math.max(0, bounds.xMin - padX);
@@ -332,16 +330,13 @@ const applyMaskToCanvas = (
   const cropW = Math.min(sourceCanvas.width - cropX, bounds.width + 2 * padX);
   const cropH = Math.min(sourceCanvas.height - cropY, bounds.height + 2 * padY);
 
-  // Create output canvas at cropped dimensions
   const outputCanvas = document.createElement("canvas");
   outputCanvas.width = cropW;
   outputCanvas.height = cropH;
   const ctx = outputCanvas.getContext("2d")!;
 
-  // Draw cropped region from source
   ctx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
-  // Get image data and apply mask
   const imageData = ctx.getImageData(0, 0, cropW, cropH);
   const data = imageData.data;
 
@@ -396,7 +391,6 @@ const cropFace = async (
   const startTime = performance.now();
   const { padding = 0.08, includeLandmarks = true } = options;
 
-  // Ensure models are initialized
   await withTimeout(
     initialize(),
     MODEL_INIT_TIMEOUT_MS,
@@ -407,11 +401,9 @@ const cropFace = async (
   }
 
   try {
-    // Load image
     console.log("[faceCropService] Loading image...");
     const img = await loadImage(imageBlob);
 
-    // Run segmentation
     console.log("[faceCropService] Running segmentation...");
     const segmentationResult = imageSegmenterInstance.segment(img);
     const { mask, bounds } = segmentHead(
@@ -427,7 +419,6 @@ const cropFace = async (
 
     console.log("[faceCropService] Head detected");
 
-    // Run landmark detection (if enabled)
     let landmarks: FaceLandmarks | null = null;
     let confidence = 0;
 
@@ -444,18 +435,15 @@ const cropFace = async (
       }
     }
 
-    // Create source canvas from image
     const sourceCanvas = document.createElement("canvas");
     sourceCanvas.width = img.width;
     sourceCanvas.height = img.height;
     const sourceCtx = sourceCanvas.getContext("2d")!;
     sourceCtx.drawImage(img, 0, 0);
 
-    // Apply mask and crop
     console.log("[faceCropService] Applying mask and cropping...");
     const outputCanvas = applyMaskToCanvas(sourceCanvas, mask, bounds, padding);
 
-    // Convert to PNG blob (for transparency)
     const croppedBlob = await withTimeout(
       new Promise<Blob>((resolve, reject) => {
         outputCanvas.toBlob(
@@ -497,7 +485,6 @@ const cropFace = async (
       },
     };
   } catch (error) {
-    // Preserve FaceNotDetectedError
     if (error instanceof FaceNotDetectedError) {
       throw error;
     }

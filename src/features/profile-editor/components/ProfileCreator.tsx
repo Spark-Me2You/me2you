@@ -62,7 +62,6 @@ export const ProfileCreator: React.FC<ProfileCreatorProps> = ({ onComplete, onCa
   return (
     <div style={styles.page}>
       <div style={styles.card}>
-        {/* Left — camera */}
         <div style={styles.left}>
           <h2 style={styles.title}>Create Your Profile</h2>
 
@@ -91,7 +90,6 @@ export const ProfileCreator: React.FC<ProfileCreatorProps> = ({ onComplete, onCa
           <canvas ref={canvasRef} style={{ display: 'none' }} />
         </div>
 
-        {/* Right — form */}
         <div style={styles.right}>
           <div style={styles.fieldGroup}>
             <label style={styles.label}>Name</label>

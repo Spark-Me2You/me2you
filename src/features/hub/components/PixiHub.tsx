@@ -1088,7 +1088,6 @@ export const PixiHub: React.FC<{
           }
         }
 
-        // Fetch and load characters in paginated batches
         const loadBatches = async () => {
           let offset = 0;
 

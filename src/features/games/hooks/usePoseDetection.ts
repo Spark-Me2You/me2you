@@ -84,7 +84,6 @@ export const usePoseDetection = (
       }
       lastProcessTimeRef.current = timestamp;
 
-      // Ensure video has valid dimensions before processing
       if (!video.videoWidth || !video.videoHeight || video.readyState < 2) {
         return;
       }

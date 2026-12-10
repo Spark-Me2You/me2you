@@ -45,7 +45,6 @@ export function CvCursorOverlay({ enabled = true }: CvCursorOverlayProps) {
   const prevClickingRef = useRef(false);
   const [clickAnimKey, setClickAnimKey] = useState(0);
 
-  // Trigger click burst animation on each new click
   useEffect(() => {
     if (clicking) setClickAnimKey((k) => k + 1);
   }, [clicking]);
@@ -113,7 +112,6 @@ export function CvCursorOverlay({ enabled = true }: CvCursorOverlayProps) {
     target.dispatchEvent(new PointerEvent("pointermove", pointerCommon));
   }, [x, y, visible]);
 
-  // Handle click events
   useEffect(() => {
     if (clicking && !prevClickingRef.current && visible) {
       const target = document.elementFromPoint(x, y);

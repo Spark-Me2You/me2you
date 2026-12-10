@@ -43,7 +43,6 @@ export const DiscoveryView: React.FC = () => {
   const [imageData, setImageData] = useState<RandomImageData | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
 
-  // View mode state for profile detail navigation
   const [viewMode, setViewMode] = useState<"discovery" | "profile-detail">(
     "discovery",
   );
@@ -57,7 +56,6 @@ export const DiscoveryView: React.FC = () => {
   // Prevents infinite loops from useEffect re-running when imageData changes
   const hasPoppedImageRef = useRef<boolean>(false);
 
-  // Timer state for hands-free navigation
   const [isFlashing, setIsFlashing] = useState(false);
   const previousImageIdRef = useRef<string | null>(null);
   const gestureReleaseTimeoutRef = useRef<number | null>(null);
@@ -76,22 +74,18 @@ export const DiscoveryView: React.FC = () => {
     transitionTo(AppState.IDLE);
   };
 
-  // Handler for viewing profile detail
   const handleViewProfile = useCallback((profileData: RandomImageData) => {
     setSelectedProfile(profileData);
     setViewMode("profile-detail");
   }, []);
 
-  // Handler for returning to discovery view
   const handleBackToDiscovery = useCallback(() => {
     setViewMode("discovery");
     setSelectedProfile(null);
   }, []);
 
-  // Handler for timer completion
   const handleTimerComplete = useCallback(() => {
     if (imageData) {
-      // Start flash animation
       setIsFlashing(true);
 
       // Navigate after flash completes (400ms)
@@ -102,7 +96,6 @@ export const DiscoveryView: React.FC = () => {
     }
   }, [imageData, handleViewProfile]);
 
-  // Timer hook for hands-free navigation
   const {
     progress: timerProgress,
     start: startTimer,
@@ -113,7 +106,6 @@ export const DiscoveryView: React.FC = () => {
   // NOTE: Removed imageData from dependencies to prevent infinite loop
   // Uses hasPopgedImageRef to track if we've already popped for this gesture
   useEffect(() => {
-    // Check if any supported gesture is detected
     const isGestureDetected = isSupportedGesture(
       detectedGesture?.gestureName ?? null,
     );
@@ -122,7 +114,6 @@ export const DiscoveryView: React.FC = () => {
     );
 
     if (!isGestureDetected || !category) {
-      // No gesture detected - reset the flag
       hasPoppedImageRef.current = false;
       return;
     }
@@ -133,13 +124,11 @@ export const DiscoveryView: React.FC = () => {
       return;
     }
 
-    // Wait for chambers to initialize
     if (!isInitialized) {
       console.log("[DiscoveryView] Chambers not yet initialized, waiting...");
       return;
     }
 
-    // Mark that we're popping an image for this gesture
     hasPoppedImageRef.current = true;
 
     // Pop image from chamber (instant - no async!)
@@ -156,7 +145,6 @@ export const DiscoveryView: React.FC = () => {
       setImageData(image);
       setImageError(null);
     } else {
-      // No image available - check for error or loading state
       const error = getError(category);
       if (error) {
         console.warn("[DiscoveryView] Chamber error:", error);
@@ -217,7 +205,6 @@ export const DiscoveryView: React.FC = () => {
     };
   }, []);
 
-  // Effect: Start/reset timer based on imageData changes
   useEffect(() => {
     const currentImageId = imageData?.image?.id ?? null;
     const previousImageId = previousImageIdRef.current;
@@ -231,8 +218,8 @@ export const DiscoveryView: React.FC = () => {
 
     // Case 2: New image displayed (first image or different image)
     if (currentImageId !== previousImageId) {
-      resetTimer(); // Reset first to clear any existing timer
-      startTimer(); // Start fresh timer for new image
+      resetTimer();
+      startTimer();
       showHint(HOLD_HINT); // No-op after the first match
       previousImageIdRef.current = currentImageId;
     }
@@ -253,12 +240,10 @@ export const DiscoveryView: React.FC = () => {
 
   return (
     <div className="fixed inset-0 m-0 grid h-screen w-screen grid-cols-[1fr_1fr] overflow-hidden bg-page-gradient">
-      {/* Left side: Camera feed */}
       <div className="relative flex items-center justify-center bg-white">
         <CameraView onGestureDetected={setDetectedGesture} />
       </div>
 
-      {/* Right side: Matched profile / results */}
       <div className="relative flex h-full items-center justify-center overflow-hidden bg-white">
         <RandomImageCard
           detectedGesture={detectedGesture}

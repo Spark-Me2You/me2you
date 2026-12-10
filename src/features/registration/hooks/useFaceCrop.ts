@@ -70,7 +70,6 @@ export const useFaceCrop = (): UseFaceCropReturn => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Initialize face detector on mount
   useEffect(() => {
     const init = async () => {
       try {
@@ -89,7 +88,6 @@ export const useFaceCrop = (): UseFaceCropReturn => {
 
     init();
 
-    // Cleanup on unmount
     return () => {
       faceCropService.dispose();
     };
@@ -115,7 +113,6 @@ export const useFaceCrop = (): UseFaceCropReturn => {
           throw err;
         }
 
-        // Other errors - set error state and rethrow
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to process photo';
         setError(errorMessage);
