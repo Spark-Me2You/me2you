@@ -5,7 +5,7 @@
  * 1. Verifies the caller's JWT and resolves their org_id from the database (RLS enforced).
  * 2. Removes all storage objects under images/{org_id}/{user_id}/ in the images bucket.
  * 3. Calls auth.admin.deleteUser() — which cascades to public.user, public.admin,
- *    public.image, public.gesture_image, and public.cropped_image via the FK ON DELETE
+ *    public.gesture_image, and public.cropped_image via the FK ON DELETE
  *    CASCADE constraints established in migration 013_add_cascade_deletes.sql.
  *
  * ORDERING: Storage is deleted BEFORE the auth user is removed. If auth deletion fails,
@@ -301,7 +301,7 @@ serve(async (req) => {
       `[delete-user-account] Storage cleaned: ${storageDeletedCount} objects removed`,
     );
 
-    // 6. Delete auth user — cascades to public.user, public.admin, public.image,
+    // 6. Delete auth user — cascades to public.user, public.admin,
     //    public.gesture_image, public.cropped_image (migration 013)
     const { error: deleteError } =
       await supabaseAdmin.auth.admin.deleteUser(userId);

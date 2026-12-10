@@ -78,7 +78,7 @@ export const usePoseDetection = (
     (video: HTMLVideoElement, timestamp: number) => {
       if (!poseLandmarkerRef.current || !isInitialized) return;
 
-      // Throttle pose detection to ~15 FPS
+      // Throttle pose detection to ~13 FPS
       if (timestamp - lastProcessTimeRef.current < POSE_PROCESS_INTERVAL_MS) {
         return;
       }

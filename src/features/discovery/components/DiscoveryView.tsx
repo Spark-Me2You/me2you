@@ -103,8 +103,8 @@ export const DiscoveryView: React.FC = () => {
   } = useProfileTimer({ onComplete: handleTimerComplete });
 
   // Effect: Pop image from chamber when a supported gesture is detected
-  // NOTE: Removed imageData from dependencies to prevent infinite loop
-  // Uses hasPopgedImageRef to track if we've already popped for this gesture
+  // imageData is deliberately not a dependency: including it would loop.
+  // hasPoppedImageRef limits this to one pop per gesture.
   useEffect(() => {
     const isGestureDetected = isSupportedGesture(
       detectedGesture?.gestureName ?? null,
@@ -163,7 +163,7 @@ export const DiscoveryView: React.FC = () => {
 
   // Effect: Clear image when gesture is no longer detected
   // Debounced to avoid one-frame detection drops from resetting the timer.
-  // Removed imageData from dependencies to prevent infinite loop
+  // imageData is deliberately not a dependency: including it would loop.
   useEffect(() => {
     const isGestureDetected = isSupportedGesture(
       detectedGesture?.gestureName ?? null,

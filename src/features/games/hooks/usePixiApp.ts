@@ -60,7 +60,7 @@ export const usePixiApp = (options: UsePixiAppOptions): UsePixiAppReturn => {
         return;
       }
 
-      // FlapFlap uses MediaPipe for all input — disable canvas pointer events
+      // Games take their input from MediaPipe — disable canvas pointer events
       // so HTML buttons (exit button) always receive clicks.
       app.canvas.style.pointerEvents = "none";
       container.appendChild(app.canvas);

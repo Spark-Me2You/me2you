@@ -2,8 +2,9 @@
  * Delete User Images Edge Function
  *
  * Deletes all gesture_image and cropped_image records (and their storage objects)
- * for the calling user. The user's account, profile, and profile photo (image table)
- * remain intact. Intended as a "clear my photos / start fresh" operation.
+ * for the calling user, profile photos included (they are gesture_image rows). The
+ * user's account and profile remain intact. Intended as a "clear my photos / start
+ * fresh" operation.
  *
  * SECURITY:
  * - User ID is extracted from JWT only — never from request body.
@@ -14,7 +15,7 @@
  * CASCADE NOTE:
  * Migration 013_add_cascade_deletes.sql sets ON DELETE CASCADE from auth.users
  * to gesture_image and cropped_image. This function explicitly deletes those rows
- * and their storage objects while leaving auth.users / public.user / public.image intact.
+ * and their storage objects while leaving auth.users / public.user intact.
  *
  * Environment variables (auto-provided by Supabase):
  * - SUPABASE_URL

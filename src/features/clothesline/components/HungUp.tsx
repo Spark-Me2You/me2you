@@ -1,6 +1,6 @@
 /**
- * After hanging: confirms the garments are on the line and, when the Supabase
- * backend is on, shows a QR so the visitor can claim them and dress their mii.
+ * After hanging: confirms the garments are on the line and shows a QR so the
+ * visitor can claim them and dress their mii.
  */
 
 import { useMemo, useState } from "react";

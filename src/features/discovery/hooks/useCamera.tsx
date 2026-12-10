@@ -1,4 +1,3 @@
-// import { useSharedCamera } from "@/core/cv/SharedCameraProvider";
 import { useState, useEffect, useRef } from "react";
 
 interface UseCameraOptions {
@@ -13,9 +12,8 @@ const DEFAULT_VIDEO_CONSTRAINTS: MediaTrackConstraints = {
 
 /**
  * useCamera Hook
- * Consumes the shared camera stream from SharedCameraProvider.
- * Previously called getUserMedia() directly — now shares a single stream
- * with the CV cursor to avoid camera conflicts.
+ * Opens its own getUserMedia() stream and stops it on unmount. It does not use
+ * the shared stream from SharedCameraProvider.
  */
 export const useCamera = (options: UseCameraOptions = {}) => {
   const { videoConstraints = DEFAULT_VIDEO_CONSTRAINTS } = options;

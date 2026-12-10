@@ -483,7 +483,7 @@ export const profileService = {
 
   /**
    * Delete all gesture and cropped images for the current user via edge function.
-   * Leaves the user account and profile photo (gesture_image table) intact.
+   * Leaves the user account intact. Profile photos are gesture_image rows, so they are deleted too.
    */
   deleteAllImages: async (): Promise<{
     gesture_rows_deleted: number;

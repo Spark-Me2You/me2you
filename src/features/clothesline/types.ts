@@ -8,7 +8,7 @@ export interface Garment {
   /** Null until someone claims it with the QR. */
   ownerId: string | null;
   kind: GarmentKind;
-  /** Storage path (Supabase) or the garment id (local store). */
+  /** Storage path of the cutout. */
   imagePath: string;
   width: number;
   height: number;
@@ -16,7 +16,7 @@ export interface Garment {
 }
 
 export interface GarmentWithUrl extends Garment {
-  /** Signed URL or object URL for the transparent PNG. */
+  /** Signed URL for the transparent PNG. */
   url: string;
 }
 

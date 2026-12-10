@@ -46,7 +46,7 @@ serve(async (req) => {
   try {
     console.log('[mint-kiosk-session] Function invoked');
 
-    // 1. Get Authorization header (validated by Supabase if verify_jwt = true)
+    // 1. Get Authorization header (unverified here; the RLS query in step 4 validates the JWT)
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       console.error('[mint-kiosk-session] No Authorization header');
@@ -247,7 +247,7 @@ serve(async (req) => {
     const access_token = sessionData.session.access_token;
     const refresh_token = sessionData.session.refresh_token;
 
-    // 8. Return kiosk tokens to client
+    // 10. Return kiosk tokens to client
     // The client will use these tokens to establish the kiosk session
     return new Response(
       JSON.stringify({

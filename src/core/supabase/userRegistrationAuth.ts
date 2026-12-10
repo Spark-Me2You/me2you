@@ -484,7 +484,6 @@ export const userRegistrationAuthService = {
       mouth_center_point: `(${data.landmarks.mouthCenter.x},${data.landmarks.mouthCenter.y})`,
       chin_bottom_point: `(${data.landmarks.chinBottom.x},${data.landmarks.chinBottom.y})`,
       forehead_top_point: `(${data.landmarks.foreheadTop.x},${data.landmarks.foreheadTop.y})`,
-      // Legacy fields remain null: chin_point, left_jaw_point, right_jaw_point
     };
 
     const { data: insertedData, error } = await supabase

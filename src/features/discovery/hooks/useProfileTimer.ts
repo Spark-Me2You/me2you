@@ -6,7 +6,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 interface UseProfileTimerOptions {
   /** Called when timer completes successfully */
   onComplete: () => void;
-  /** Duration in milliseconds (default: 5000) */
+  /** Duration in milliseconds (default: 3000) */
   duration?: number;
 }
 

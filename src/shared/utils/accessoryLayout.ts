@@ -82,7 +82,7 @@ export const MII_HEAD_OFFSET_Y = -145 * HUB_MII_SIZE_FACTOR;
  * movements relative to the face sprite in the hub, regardless of the face
  * image's actual aspect ratio.
  *
- * Usage in PixiHub:
+ * Applied by convertPreviewDeltaToHubPixels:
  *   const px = faceW / HUB_DELTA_DENOMINATOR;
  *   userDeltaX = relativeX * px * HUB_DELTA_SCALE.x;
  *   userDeltaY = relativeY * px * HUB_DELTA_SCALE.y;
