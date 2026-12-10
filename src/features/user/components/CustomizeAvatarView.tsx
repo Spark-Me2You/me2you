@@ -13,7 +13,8 @@ import type {
 import { DEFAULT_ACCESSORY_SETTINGS } from "@/features/profile-editor/types/profileTypes";
 import logo from "@/assets/me2you.png";
 import { MyClothes } from "@/features/clothesline/components/MyClothes";
-import type { GarmentWithUrl } from "@/features/clothesline/types";
+import { clotheslineStore } from "@/features/clothesline/services/clotheslineStore";
+import type { GarmentFit, WornGarment } from "@/features/clothesline/types";
 import { UserMiiPixiPreview } from "./UserMiiPixiPreview";
 
 const ACCESSORY_LABELS: { key: Accessory | null; label: string }[] = [
@@ -28,6 +29,14 @@ const PREVIEW_SIZE_PX = 220;
 
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
+
+/** What the drag, size slider and reset act on. */
+type EditTarget = "prop" | "outfit";
+
+const EDIT_TARGETS: { key: EditTarget; label: string }[] = [
+  { key: "prop", label: "prop" },
+  { key: "outfit", label: "outfit" },
+];
 
 export const CustomizeAvatarView: React.FC = () => {
   const navigate = useNavigate();
@@ -51,11 +60,25 @@ export const CustomizeAvatarView: React.FC = () => {
   const [isDataLoading, setIsDataLoading] = useState(!isFullyCached);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The clothesline top the mii is wearing; MyClothes saves changes itself.
-  const [wornTop, setWornTop] = useState<GarmentWithUrl | null>(null);
+  // The clothesline garment the mii is wearing. MyClothes saves putting it on
+  // and taking it off; its position and size save with the rest of the page.
+  const [worn, setWorn] = useState<WornGarment | null>(null);
+  const [target, setTarget] = useState<EditTarget>("prop");
+
+  // Stable, because MyClothes reloads the wardrobe when this changes.
+  const handleWornChange = useCallback((garment: WornGarment | null) => {
+    setWorn(garment);
+    if (garment) setTarget("outfit");
+  }, []);
 
   // Track pointer drag state without causing re-renders mid-drag
-  const dragStart = useRef<{ px: number; py: number; rx: number; ry: number } | null>(null);
+  const dragStart = useRef<{
+    px: number;
+    py: number;
+    rx: number;
+    ry: number;
+    target: EditTarget;
+  } | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -81,35 +104,46 @@ export const CustomizeAvatarView: React.FC = () => {
 
   // --- Drag handlers ---
 
+  const hasAccessory = settings.selected_accessory !== null;
+  // Fall back to whichever of the two is on the mii.
+  const editing: EditTarget | null =
+    (target === "outfit" && worn) || (!hasAccessory && worn)
+      ? "outfit"
+      : hasAccessory
+        ? "prop"
+        : null;
+
+  const updateFit = useCallback((change: Partial<GarmentFit>) => {
+    setWorn((prev) => (prev ? { ...prev, fit: { ...prev.fit, ...change } } : prev));
+  }, []);
+
   const onDragStart = useCallback(
     (clientX: number, clientY: number) => {
-      if (!settings.selected_accessory) return;
+      if (!editing) return;
       dragStart.current = {
         px: clientX,
         py: clientY,
-        rx: settings.relative_x,
-        ry: settings.relative_y,
+        rx: editing === "outfit" && worn ? worn.fit.relativeX : settings.relative_x,
+        ry: editing === "outfit" && worn ? worn.fit.relativeY : settings.relative_y,
+        target: editing,
       };
     },
-    [settings.selected_accessory, settings.relative_x, settings.relative_y],
+    [editing, worn, settings.relative_x, settings.relative_y],
   );
 
   const onDragMove = useCallback((clientX: number, clientY: number) => {
-    if (!dragStart.current) return;
-    const deltaX = clientX - dragStart.current.px;
-    const deltaY = clientY - dragStart.current.py;
-    const newRx = clamp(
-      dragStart.current.rx + (deltaX / PREVIEW_SIZE_PX) * 100,
-      -40,
-      40,
-    );
-    const newRy = clamp(
-      dragStart.current.ry + (deltaY / PREVIEW_SIZE_PX) * 100,
-      -40,
-      40,
-    );
-    setSettings((prev) => ({ ...prev, relative_x: newRx, relative_y: newRy }));
-  }, []);
+    const start = dragStart.current;
+    if (!start) return;
+    const deltaX = clientX - start.px;
+    const deltaY = clientY - start.py;
+    const newRx = clamp(start.rx + (deltaX / PREVIEW_SIZE_PX) * 100, -40, 40);
+    const newRy = clamp(start.ry + (deltaY / PREVIEW_SIZE_PX) * 100, -40, 40);
+    if (start.target === "outfit") {
+      updateFit({ relativeX: newRx, relativeY: newRy });
+    } else {
+      setSettings((prev) => ({ ...prev, relative_x: newRx, relative_y: newRy }));
+    }
+  }, [updateFit]);
 
   const onDragEnd = useCallback(() => {
     dragStart.current = null;
@@ -183,6 +217,10 @@ export const CustomizeAvatarView: React.FC = () => {
         userProfile.org_id,
         settings,
       );
+      // Wearing it saved already; this saves where it was moved to.
+      if (worn) {
+        await clotheslineStore.setEquipped(user.id, userProfile.org_id, worn.id, worn.fit);
+      }
       // So the profile page shows the new accessory straight away.
       profileCache.setAccessorySettings(user.id, settings);
       // The phone's back gesture may have left this page mid-save.
@@ -199,6 +237,10 @@ export const CustomizeAvatarView: React.FC = () => {
   };
 
   const handleReset = () => {
+    if (editing === "outfit") {
+      updateFit({ relativeX: 0, relativeY: 0, scale: 1 });
+      return;
+    }
     setSettings((prev) => ({
       ...prev,
       relative_x: 0,
@@ -207,7 +249,11 @@ export const CustomizeAvatarView: React.FC = () => {
     }));
   };
 
-  const hasAccessory = settings.selected_accessory !== null;
+  const editedScale = editing === "outfit" && worn ? worn.fit.scale : settings.scale;
+  const setEditedScale = (scale: number) => {
+    if (editing === "outfit") updateFit({ scale });
+    else setSettings((prev) => ({ ...prev, scale }));
+  };
 
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
@@ -221,9 +267,9 @@ export const CustomizeAvatarView: React.FC = () => {
           <div className="flex items-center gap-3">
             <div
               ref={previewRef}
-              className={`h-[220px] w-[220px] shrink-0 overflow-hidden rounded-[16px] border-[3px] border-solid border-[#e44805] bg-[#fefffb] ${hasAccessory ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
-              onMouseDown={hasAccessory ? handleMouseDown : undefined}
-              onTouchStart={hasAccessory ? handleTouchStart : undefined}
+              className={`h-[220px] w-[220px] shrink-0 overflow-hidden rounded-[16px] border-[3px] border-solid border-[#e44805] bg-[#fefffb] ${editing ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+              onMouseDown={editing ? handleMouseDown : undefined}
+              onTouchStart={editing ? handleTouchStart : undefined}
             >
               {isDataLoading ? (
                 <div className="flex h-full w-full items-center justify-center"><LoadingText className="text-[20px]" /></div>
@@ -233,13 +279,13 @@ export const CustomizeAvatarView: React.FC = () => {
                   bobbleheadUrl={bobbleheadUrl}
                   accessorySettings={settings}
                   landmarks={bobbleheadLandmarks}
-                  topUrl={wornTop?.url ?? null}
+                  garment={worn}
                 />
               )}
             </div>
 
             {/* Vertical scale slider */}
-            {hasAccessory && (
+            {editing && (
               <div className="flex h-[220px] flex-col items-center justify-center gap-[6px]">
                 <span className="text-center font-jersey text-[13px] leading-none text-[#e44805] select-none">big</span>
                 <input
@@ -247,24 +293,39 @@ export const CustomizeAvatarView: React.FC = () => {
                   min={0.5}
                   max={2.0}
                   step={0.05}
-                  value={settings.scale}
-                  onChange={(e) =>
-                    setSettings((prev) => ({
-                      ...prev,
-                      scale: parseFloat(e.target.value),
-                    }))
-                  }
+                  value={editedScale}
+                  onChange={(e) => setEditedScale(parseFloat(e.target.value))}
                   className="h-[140px] w-8 shrink-0 cursor-pointer [direction:rtl] [writing-mode:vertical-lr] accent-[#e44805] [appearance:slider-vertical] [-webkit-appearance:slider-vertical]"
-                  aria-label="Accessory size"
+                  aria-label={editing === "outfit" ? "Outfit size" : "Accessory size"}
                 />
                 <span className="text-center font-jersey text-[13px] leading-none text-[#e44805] select-none">small</span>
               </div>
             )}
           </div>
 
+          {/* Which one the drag and slider move, when the mii has both */}
+          {hasAccessory && worn && (
+            <div className="mt-[-8px] flex items-center gap-2" role="group" aria-label="what to move">
+              <span className="font-jersey text-[15px] text-ink-muted lowercase select-none">move</span>
+              {EDIT_TARGETS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={editing === key}
+                  onClick={() => setTarget(key)}
+                  className={`cursor-pointer rounded-[20px] border-2 border-solid border-orange px-3 py-[6px] font-jersey text-[16px] tracking-[1px] lowercase ${editing === key ? "bg-orange text-white" : "bg-white text-orange"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Drag hint */}
-          {hasAccessory && (
-            <p className="m-0 mt-[-8px] text-center font-jersey text-[14px] text-[#999] select-none">drag to reposition</p>
+          {editing && (
+            <p className="m-0 mt-[-8px] text-center font-jersey text-[14px] text-[#999] select-none">
+              drag to move your {editing === "outfit" ? (worn?.kind === "bottom" ? "bottoms" : "top") : "prop"}
+            </p>
           )}
 
           {/* Accessory chip selector */}
@@ -284,7 +345,7 @@ export const CustomizeAvatarView: React.FC = () => {
           </div>
 
           {/* Reset placement */}
-          {hasAccessory && (
+          {editing && (
             <button
               type="button"
               onClick={handleReset}
@@ -295,7 +356,7 @@ export const CustomizeAvatarView: React.FC = () => {
           )}
 
           {user && userProfile?.org_id && (
-            <MyClothes userId={user.id} orgId={userProfile.org_id} onWornChange={setWornTop} />
+            <MyClothes userId={user.id} orgId={userProfile.org_id} onWornChange={handleWornChange} />
           )}
 
           {error && <p className="m-0 text-center font-jersey text-[15px] text-[#d32f2f]">{error}</p>}

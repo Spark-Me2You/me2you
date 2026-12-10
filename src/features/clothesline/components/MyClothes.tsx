@@ -1,17 +1,19 @@
 /**
  * Mobile wardrobe: the clothes a user has claimed from the clothesline.
- * Tops can be worn on the mii; anything can be deleted. Changes save at once.
+ * The mii can wear any one of them (a top or a bottom); anything can be
+ * deleted. Wearing and deleting save at once; the customize page saves where
+ * the garment was moved to.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { clotheslineStore } from "../services/clotheslineStore";
-import type { GarmentWithUrl } from "../types";
+import { DEFAULT_GARMENT_FIT, type GarmentWithUrl, type WornGarment } from "../types";
 
 interface MyClothesProps {
   userId: string;
   orgId: string;
-  /** The top the mii is wearing changed (null = nothing). */
-  onWornChange: (garment: GarmentWithUrl | null) => void;
+  /** The garment the mii is wearing changed (null = nothing). */
+  onWornChange: (garment: WornGarment | null) => void;
 }
 
 const CHIP =
@@ -43,14 +45,16 @@ export function MyClothes({ userId, orgId, onWornChange }: MyClothesProps) {
     };
   }, [userId, onWornChange]);
 
+  // A mii wears one garment at a time, so wearing one takes off the other.
+  // A newly worn garment starts centred at full size.
   const wear = useCallback(
     async (garment: GarmentWithUrl | null) => {
       setBusyId(garment?.id ?? wornId);
       setError(null);
       try {
-        await clotheslineStore.setEquipped(userId, orgId, garment?.id ?? null);
+        await clotheslineStore.setEquipped(userId, orgId, garment?.id ?? null, DEFAULT_GARMENT_FIT);
         setWornId(garment?.id ?? null);
-        onWornChange(garment);
+        onWornChange(garment ? { ...garment, fit: DEFAULT_GARMENT_FIT } : null);
       } catch (err) {
         console.error("[clothesline] wear failed:", err);
         setError("couldn't change your outfit. try again!");
@@ -120,19 +124,15 @@ export function MyClothes({ userId, orgId, onWornChange }: MyClothesProps) {
                   </div>
                 ) : (
                   <div className="flex gap-2">
-                    {garment.kind === "top" ? (
-                      <button
-                        type="button"
-                        className={`${CHIP} ${isWorn ? "bg-orange text-white" : "bg-white text-orange"}`}
-                        disabled={busyId !== null}
-                        aria-pressed={isWorn}
-                        onClick={() => wear(isWorn ? null : garment)}
-                      >
-                        {isWorn ? "take off" : "wear"}
-                      </button>
-                    ) : (
-                      <span className="px-1 py-[8px] font-jersey text-[14px] text-ink-muted lowercase">on the line</span>
-                    )}
+                    <button
+                      type="button"
+                      className={`${CHIP} ${isWorn ? "bg-orange text-white" : "bg-white text-orange"}`}
+                      disabled={busyId !== null}
+                      aria-pressed={isWorn}
+                      onClick={() => wear(isWorn ? null : garment)}
+                    >
+                      {isWorn ? "take off" : "wear"}
+                    </button>
                     <button
                       type="button"
                       className={`${CHIP} bg-white text-orange`}
