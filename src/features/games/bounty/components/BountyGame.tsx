@@ -99,7 +99,7 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
 
   return (
     <div className={`relative flex h-screen w-full flex-col items-center justify-center gap-[clamp(12px,3vh,36px)] overflow-hidden px-6 ${BACKDROP}`}>
-      <ExitButton onClick={onExit} label="back" />
+      <ExitButton onClick={onExit} />
 
       {screen === "loading" && <LoadingText className="text-[40px] text-parchment" />}
 
