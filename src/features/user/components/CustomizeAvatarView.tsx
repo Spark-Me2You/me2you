@@ -221,8 +221,9 @@ export const CustomizeAvatarView: React.FC = () => {
       if (worn) {
         await clotheslineStore.setEquipped(user.id, userProfile.org_id, worn.id, worn.fit);
       }
-      // So the profile page shows the new accessory straight away.
+      // So the profile page shows the new accessory and outfit straight away.
       profileCache.setAccessorySettings(user.id, settings);
+      profileCache.setWornGarment(user.id, worn);
       // The phone's back gesture may have left this page mid-save.
       if (!mountedRef.current) return;
       // Back to the edit screen this was opened from (UserProfileView keeps

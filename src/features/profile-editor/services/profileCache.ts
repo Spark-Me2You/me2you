@@ -15,6 +15,7 @@
  * data is never shown to another on a shared phone.
  */
 
+import type { WornGarment } from "@/features/clothesline/types";
 import type { AccessorySettings, ProfileWithImage } from "../types/profileTypes";
 
 const MAX_AGE_MS = 45 * 60 * 1000;
@@ -27,6 +28,7 @@ interface Entry<T> {
 
 let profileEntry: Entry<ProfileWithImage> | null = null;
 let accessoryEntry: Entry<AccessorySettings> | null = null;
+let wornEntry: Entry<{ garment: WornGarment | null }> | null = null;
 
 function read<T>(entry: Entry<T> | null, userId: string | null | undefined): T | null {
   if (!entry || !userId || entry.userId !== userId) return null;
@@ -52,8 +54,17 @@ export const profileCache = {
     profileEntry = null;
   },
 
+  /** The clothesline garment the mii wears: null = nothing worn, undefined = not cached. */
+  getWornGarment: (userId: string | null | undefined): WornGarment | null | undefined =>
+    read(wornEntry, userId)?.garment,
+
+  setWornGarment: (userId: string, garment: WornGarment | null) => {
+    wornEntry = { userId, value: { garment }, savedAt: Date.now() };
+  },
+
   clear: () => {
     profileEntry = null;
     accessoryEntry = null;
+    wornEntry = null;
   },
 };
