@@ -3,7 +3,7 @@
 The clothesline (`src/features/clothesline/`, opened from the hub's main room) is a photo booth: a
 visitor takes a picture, the kiosk cuts their clothes out of it, and the cutouts hang on a
 community line for everyone in the org to see. A visitor can scan a QR code to claim their
-clothes and wear the top on their mii.
+clothes and wear one of them, a top or a bottom, on their mii.
 
 ```
 ClotheslineView                 ← stages: line → booth → review → hung; HubView renders it
@@ -16,7 +16,7 @@ cv/garmentMask.ts               ← which pixels are a garment (pure, tested)
 cv/garmentCutout.ts             ← mask → transparent PNG
 cv/clothesSegmenter.ts          ← MediaPipe models + the capture pipeline
 services/clotheslineStore.ts    ← the one store the UI talks to
-utils/topPlacement.ts           ← where a top sits on the mii body (pure, tested)
+utils/garmentPlacement.ts       ← where a worn garment sits on the mii body (pure, tested)
 utils/lineLayout.ts             ← garment spots on the wall's ropes (pure, tested)
 ```
 
@@ -26,8 +26,8 @@ utils/lineLayout.ts             ← garment spots on the wall's ropes (pure, tes
 |---|---|
 | Hub, main room | A short rope of recent garments in the top-right corner (decoration, not interactive), with the "clothesline" button (`bg-action-clothesline`) under it |
 | Clothesline screen | The full line, how-it-works note, "add my outfit". "network" goes back to the hub's main room |
-| Hub walkers | Each mii wears the top its user equipped |
-| Phone, customize avatar | "my clothes": wear / take off a top, delete anything you claimed |
+| Hub walkers | Each mii wears the garment its user equipped, where they placed it |
+| Phone, customize avatar | "my clothes": wear / take off any garment you claimed, delete anything; drag and size the worn one like a prop |
 
 ## Dragging garments on the line
 
@@ -74,7 +74,22 @@ Top and bottom are split where the clothes' colour changes most near the waist (
 between the hip joints, from a little above them to a little below), so a shirt doesn't keep
 the trousers' waistband. If there is no clear change (one colour head to toe), the split falls
 back to just below the pose landmarker's hip line. Dresses, coats and jumpsuits come out as one
-"top". Only tops can be worn on a mii; bottoms just hang on the line.
+"top".
+
+## Wearing a garment
+
+A mii wears **one garment at a time**, a top or a bottom. Wearing one in "my clothes" saves at
+once and takes off whatever was worn before; a newly worn garment starts centred at full size.
+
+It starts in a box on the body sprite (`MII_GARMENT_FIT`): a top hangs from the shoulder line
+over the torso, a bottom from the waist over the legs, each the largest size that fits. On the
+customize page the user then drags it and sizes it with the same slider as a prop; when the mii
+has both a prop and a garment, a "move: prop / outfit" toggle picks which one the drag and
+slider act on. The placement saves with the page's "save" button, in the same units and limits
+as a prop (`GarmentFit`: ±40 percentage points of the 220 px preview, scale 0.5–2), so it lands
+in the same spot in the hub. `getGarmentPlacement` turns it into body-relative pixels; the hub
+swings the hang point with the walker's tilt and reapplies the placement when the
+`accessories` row changes.
 
 ## Taking the photo
 
@@ -103,8 +118,11 @@ hung-up QR stops working.
 - `garments`: `id, org_id, owner_id (null until claimed), kind ('top'|'bottom'), image_path,
   width, height, created_at, expires_at`. Unclaimed rows expire after 24 h and stop being
   readable; claiming clears `expires_at`.
-- `accessories.equipped_garment_id`: the top a mii wears. A trigger rejects anything that isn't
-  a top owned by that user; deleting the garment sets it back to null.
+- `accessories.equipped_garment_id`: the garment a mii wears. A trigger rejects anything that
+  isn't owned by that user (034 allowed tops only; 036 lifts that); deleting the garment sets it
+  back to null.
+- `accessories.garment_relative_x / garment_relative_y / garment_scale` (migration 036): where the
+  user put the worn garment. Same checks as the prop's `relative_x / relative_y / scale`.
 - RLS: kiosks insert anonymous rows for their own org and upload under `<org_id>/`; org members
   and kiosks read the line; owners delete their own; admins can delete anything in their org.
   There is no client UPDATE: claiming is done by `claim-garment` with the service role.
@@ -123,8 +141,7 @@ user to `/user/customize`.
   stay. So do files whose row insert failed, and files of users who delete their account (the
   rows cascade, the files don't). A scheduled cleanup function should remove these.
 - **Realtime.** The line refreshes when this browser changes it, not when another kiosk does.
-- **Profile page.** The worn top shows in the hub and on the customize page, not yet on
+- **Profile page.** The worn garment shows in the hub and on the customize page, not yet on
   `/user/profile`.
-- **Bottoms on the mii.** The body sprite has no separate legs to dress.
-- **Tuning.** `MII_TOP_FIT`, the hub rope position and the hub's clothesline button were set
+- **Tuning.** `MII_GARMENT_FIT`, the hub rope position and the hub's clothesline button were set
   without a kiosk to look at; check them on the real screen.

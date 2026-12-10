@@ -29,7 +29,8 @@ import type { AccessorySettings } from "@/features/profile-editor/types/profileT
 import { MAIN_ROOM, ROOMS, ROOM_IDS, assignRoom, type RoomId } from "@/features/hub/rooms/rooms";
 import { CLOTHESLINE_CONFIG } from "@/features/clothesline/config/clotheslineConfig";
 import { clotheslineStore } from "@/features/clothesline/services/clotheslineStore";
-import { getTopPlacement, loadGarmentImage } from "@/features/clothesline/utils/topPlacement";
+import { getGarmentPlacement, loadGarmentImage } from "@/features/clothesline/utils/garmentPlacement";
+import type { GarmentFit, GarmentKind } from "@/features/clothesline/types";
 import {
   bounceAngle,
   findContacts,
@@ -76,8 +77,10 @@ interface WalkerHandle {
   tick: (dt: number) => void;
   replaceAccessory: (options?: AccessoryOptions) => void;
   replaceFace: (storagePath: string) => Promise<void>;
-  /** Dress the body in a clothesline top, or pass null to take it off. */
-  replaceTop: (texture: Texture | null) => void;
+  /** Dress the body in a clothesline garment (top or bottom), or pass null to take it off. */
+  replaceGarment: (texture: Texture | null, kind?: GarmentKind, fit?: GarmentFit) => void;
+  /** Move or resize the garment the walker is already wearing. */
+  setGarmentFit: (fit: GarmentFit) => void;
   /** Box around body + head at the walker's ground position (ignores jump height). */
   collisionBox: () => CollisionBox;
   /** Shift the ground position, clamped to the walkable floor. */
@@ -271,29 +274,41 @@ export const PixiHub: React.FC<{
             group.addChild(faceSprite);
           }
 
-          // A top claimed from the clothesline, drawn over the body and under the face.
-          let topSprite: Sprite | null = null;
-          let topAboveFeet = 0;
+          // A garment claimed from the clothesline, drawn over the body and under the face.
+          let garmentSprite: Sprite | null = null;
+          let garmentKind: GarmentKind = "top";
+          let garmentAboveFeet = 0;
+          let garmentOffsetX = 0;
 
-          function applyTop(topTexture: Texture | null) {
-            if (topSprite) {
-              group.removeChild(topSprite);
-              topSprite.destroy({ texture: true, textureSource: true });
-              topSprite = null;
-            }
-            if (!topTexture) return;
-            const placement = getTopPlacement(
+          function layoutGarment(fit?: GarmentFit) {
+            if (!garmentSprite) return;
+            const texture = garmentSprite.texture;
+            const placement = getGarmentPlacement(
+              garmentKind,
               walker.texture.width * BODY_SCALE,
               walker.texture.height * BODY_SCALE,
-              topTexture.width / topTexture.height,
+              texture.width / texture.height,
+              fit,
             );
-            topSprite = new Sprite(topTexture);
-            topSprite.anchor.set(0.5, 0);
-            topSprite.width = placement.width;
-            topSprite.height = placement.height;
-            topAboveFeet = placement.topAboveFeet;
-            makeGrabbable(topSprite);
-            group.addChildAt(topSprite, 1);
+            garmentSprite.width = placement.width;
+            garmentSprite.height = placement.height;
+            garmentAboveFeet = placement.topAboveFeet;
+            garmentOffsetX = placement.offsetX;
+          }
+
+          function applyGarment(texture: Texture | null, kind: GarmentKind = "top", fit?: GarmentFit) {
+            if (garmentSprite) {
+              group.removeChild(garmentSprite);
+              garmentSprite.destroy({ texture: true, textureSource: true });
+              garmentSprite = null;
+            }
+            if (!texture) return;
+            garmentKind = kind;
+            garmentSprite = new Sprite(texture);
+            garmentSprite.anchor.set(0.5, 0);
+            layoutGarment(fit);
+            makeGrabbable(garmentSprite);
+            group.addChildAt(garmentSprite, 1);
           }
 
           let accessorySprite: Sprite | null = null;
@@ -500,7 +515,7 @@ export const PixiHub: React.FC<{
           function setGrabCursor(cursor: "grab" | "grabbing") {
             walker.cursor = cursor;
             if (faceSprite) faceSprite.cursor = cursor;
-            if (topSprite) topSprite.cursor = cursor;
+            if (garmentSprite) garmentSprite.cursor = cursor;
             if (accessorySprite) accessorySprite.cursor = cursor;
           }
 
@@ -567,11 +582,13 @@ export const PixiHub: React.FC<{
               faceSprite.rotation = bobRotation;
             }
 
-            if (topSprite) {
-              // The body pivots at its feet, so the shoulder line swings with it.
-              topSprite.x = walker.x + Math.sin(walker.rotation) * topAboveFeet;
-              topSprite.y = walker.y - Math.cos(walker.rotation) * topAboveFeet;
-              topSprite.rotation = walker.rotation;
+            if (garmentSprite) {
+              // The body pivots at its feet, so the hang point swings with it.
+              const cos = Math.cos(walker.rotation);
+              const sin = Math.sin(walker.rotation);
+              garmentSprite.x = walker.x + garmentOffsetX * cos + sin * garmentAboveFeet;
+              garmentSprite.y = walker.y + garmentOffsetX * sin - cos * garmentAboveFeet;
+              garmentSprite.rotation = walker.rotation;
             }
 
             if (accessorySprite) {
@@ -685,7 +702,8 @@ export const PixiHub: React.FC<{
             tick,
             replaceAccessory: applyAccessoryOptions,
             replaceFace,
-            replaceTop: applyTop,
+            replaceGarment: applyGarment,
+            setGarmentFit: layoutGarment,
             collisionBox,
             moveGround,
             bounce,
@@ -938,10 +956,10 @@ export const PixiHub: React.FC<{
         const walkersMap = new Map<string, WalkerHandle>();
 
         /** Garment id each walker is wearing, so repeat accessory updates don't reload it. */
-        const wornTops = new Map<string, string>();
+        const wornGarments = new Map<string, string>();
 
-        /** Dress these walkers in the top their user has equipped. */
-        async function refreshTops(ownerIds: string[]) {
+        /** Dress these walkers in the garment their user has equipped, where they placed it. */
+        async function refreshGarments(ownerIds: string[]) {
           if (ownerIds.length === 0) return;
           try {
             const equipped = await clotheslineStore.getEquipped(ownerIds);
@@ -951,18 +969,22 @@ export const PixiHub: React.FC<{
                 if (!handle || !isMounted) return;
                 const garment = equipped[ownerId];
                 if (!garment) {
-                  if (wornTops.delete(ownerId)) handle.replaceTop(null);
+                  if (wornGarments.delete(ownerId)) handle.replaceGarment(null);
                   return;
                 }
-                if (wornTops.get(ownerId) === garment.id) return;
+                if (wornGarments.get(ownerId) === garment.id) {
+                  // Same garment: the user may have moved or resized it.
+                  handle.setGarmentFit(garment.fit);
+                  return;
+                }
                 const image = await loadGarmentImage(garment.url);
                 if (!isMounted) return;
-                wornTops.set(ownerId, garment.id);
-                handle.replaceTop(Texture.from(image));
+                wornGarments.set(ownerId, garment.id);
+                handle.replaceGarment(Texture.from(image), garment.kind, garment.fit);
               }),
             );
           } catch (error) {
-            console.warn("[PixiHub] Could not load clothesline tops:", error);
+            console.warn("[PixiHub] Could not load clothesline garments:", error);
           }
         }
 
@@ -1104,7 +1126,7 @@ export const PixiHub: React.FC<{
               if (rows.length === 0) break;
 
               await Promise.all(rows.map(spawnWalker));
-              void refreshTops(rows.map((row) => row.owner_id));
+              void refreshGarments(rows.map((row) => row.owner_id));
 
               if (!pagination.hasMore) break;
               offset = pagination.offset;
@@ -1177,7 +1199,7 @@ export const PixiHub: React.FC<{
         // Expose imperative API to realtime subscription effect
         addWalkerRef.current = async (row) => {
           await spawnWalker(row);
-          void refreshTops([row.owner_id]);
+          void refreshGarments([row.owner_id]);
         };
 
         replaceFaceRef.current = async (ownerId: string, storagePath: string) => {
@@ -1189,8 +1211,8 @@ export const PixiHub: React.FC<{
         updateAccRef.current = (ownerId: string, settings: AccessorySettings) => {
           const handle = walkersMap.get(ownerId);
           if (!handle) return;
-          // The equipped top lives on the same accessories row, so it may have changed too.
-          void refreshTops([ownerId]);
+          // The worn garment and its placement live on the same accessories row, so they may have changed too.
+          void refreshGarments([ownerId]);
           const accTex = settings.selected_accessory
             ? accessoryTextures[settings.selected_accessory]
             : undefined;

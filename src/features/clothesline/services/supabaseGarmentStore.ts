@@ -5,8 +5,24 @@
  */
 
 import { supabase } from "@/core/supabase/client";
-import type { CapturedGarment, Garment, GarmentKind, GarmentWithUrl } from "../types";
+import {
+  DEFAULT_GARMENT_FIT,
+  type CapturedGarment,
+  type Garment,
+  type GarmentKind,
+  type GarmentWithUrl,
+  type WornGarment,
+} from "../types";
+import { clampGarmentFit } from "../utils/garmentPlacement";
 import { lineChanges, type GarmentStore } from "./garmentStore";
+
+interface EquippedRow {
+  user_id: string;
+  equipped_garment_id: string;
+  garment_relative_x: number | string | null;
+  garment_relative_y: number | string | null;
+  garment_scale: number | string | null;
+}
 
 const BUCKET = "garments";
 const SIGNED_URL_SECONDS = 3600;
@@ -138,14 +154,14 @@ export const supabaseGarmentStore: GarmentStore = {
     if (!userIds.length) return {};
     const { data: equipped, error } = await supabase
       .from("accessories")
-      .select("user_id, equipped_garment_id")
+      .select("user_id, equipped_garment_id, garment_relative_x, garment_relative_y, garment_scale")
       .in("user_id", userIds)
       .not("equipped_garment_id", "is", null);
     if (error) {
       console.error("[clothesline] getEquipped failed:", error.message);
       return {};
     }
-    const rows = (equipped ?? []) as { user_id: string; equipped_garment_id: string }[];
+    const rows = (equipped ?? []) as EquippedRow[];
     if (!rows.length) return {};
 
     const { data: garments, error: garmentError } = await supabase
@@ -158,24 +174,38 @@ export const supabaseGarmentStore: GarmentStore = {
     }
     const byId = new Map((await withUrls((garments ?? []) as GarmentRow[])).map((g) => [g.id, g]));
 
-    const result: Record<string, GarmentWithUrl> = {};
+    const result: Record<string, WornGarment> = {};
     for (const row of rows) {
       const garment = byId.get(row.equipped_garment_id);
-      // Only ever dress a mii in a top its own user owns.
-      if (garment && garment.ownerId === row.user_id && garment.kind === "top") {
-        result[row.user_id] = garment;
+      // Only ever dress a mii in a garment its own user owns.
+      if (garment && garment.ownerId === row.user_id) {
+        result[row.user_id] = {
+          ...garment,
+          fit: clampGarmentFit({
+            // numeric columns can arrive as strings.
+            relativeX: Number(row.garment_relative_x ?? 0),
+            relativeY: Number(row.garment_relative_y ?? 0),
+            scale: Number(row.garment_scale ?? 1),
+          }),
+        };
       }
     }
     return result;
   },
 
-  async setEquipped(userId, orgId, garmentId) {
-    const { error } = await supabase
-      .from("accessories")
-      .upsert(
-        { user_id: userId, org_id: orgId, equipped_garment_id: garmentId },
-        { onConflict: "user_id" },
-      );
+  async setEquipped(userId, orgId, garmentId, fit = DEFAULT_GARMENT_FIT) {
+    const { relativeX, relativeY, scale } = clampGarmentFit(fit);
+    const { error } = await supabase.from("accessories").upsert(
+      {
+        user_id: userId,
+        org_id: orgId,
+        equipped_garment_id: garmentId,
+        garment_relative_x: relativeX,
+        garment_relative_y: relativeY,
+        garment_scale: scale,
+      },
+      { onConflict: "user_id" },
+    );
     if (error) throw new Error(`Could not update your outfit: ${error.message}`);
   },
 

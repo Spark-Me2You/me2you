@@ -6,5 +6,6 @@
 export { ClotheslineView } from "./ClotheslineView";
 export { MyClothes } from "./components/MyClothes";
 export { clotheslineStore } from "./services/clotheslineStore";
-export { CLOTHESLINE_CONFIG, MII_TOP_FIT } from "./config/clotheslineConfig";
-export type { Garment, GarmentKind, GarmentWithUrl } from "./types";
+export { CLOTHESLINE_CONFIG, GARMENT_FIT_LIMITS, MII_GARMENT_FIT } from "./config/clotheslineConfig";
+export { DEFAULT_GARMENT_FIT } from "./types";
+export type { Garment, GarmentFit, GarmentKind, GarmentWithUrl, WornGarment } from "./types";

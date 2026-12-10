@@ -7,7 +7,7 @@
  * the home screen.
  */
 
-import type { CapturedGarment, Garment, GarmentWithUrl } from "../types";
+import type { CapturedGarment, Garment, GarmentFit, GarmentWithUrl, WornGarment } from "../types";
 
 export interface GarmentStore {
   /** Newest garments on the org's clothesline. */
@@ -18,10 +18,13 @@ export interface GarmentStore {
   listMine(userId: string): Promise<GarmentWithUrl[]>;
   /** Take a garment off the line for good (owners only on Supabase). */
   remove(garment: Garment): Promise<void>;
-  /** The top each of these users' miis is wearing, keyed by user id. */
-  getEquipped(userIds: string[]): Promise<Record<string, GarmentWithUrl>>;
-  /** Wear a claimed top, or pass null to take it off. */
-  setEquipped(userId: string, orgId: string, garmentId: string | null): Promise<void>;
+  /** The garment (top or bottom) each of these users' miis is wearing, keyed by user id. */
+  getEquipped(userIds: string[]): Promise<Record<string, WornGarment>>;
+  /**
+   * Wear a claimed garment where the user placed it (default: centred, full
+   * size), or pass null to take it off. A mii wears one garment at a time.
+   */
+  setEquipped(userId: string, orgId: string, garmentId: string | null, fit?: GarmentFit): Promise<void>;
   /** Called whenever this browser changes the line. Returns an unsubscribe. */
   subscribe(listener: () => void): () => void;
 }

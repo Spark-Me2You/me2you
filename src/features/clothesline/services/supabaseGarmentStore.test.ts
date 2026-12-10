@@ -90,22 +90,23 @@ describe("supabaseGarmentStore", () => {
     expect(supabaseMock.from).not.toHaveBeenCalled();
   });
 
-  it("only dresses a mii in a top its own user owns", async () => {
+  it("dresses a mii in a top or bottom its own user owns, where they placed it", async () => {
     bucket();
     supabaseMock.from.mockImplementation((table: string) =>
       table === "accessories"
         ? queryResult({
             data: [
-              { user_id: "u1", equipped_garment_id: "g1" },
-              { user_id: "u2", equipped_garment_id: "g2" },
-              { user_id: "u3", equipped_garment_id: "g3" },
+              { user_id: "u1", equipped_garment_id: "g1", garment_relative_x: 5, garment_relative_y: -3, garment_scale: 1.4 },
+              { user_id: "u2", equipped_garment_id: "g2", garment_relative_x: 0, garment_relative_y: 0, garment_scale: 1 },
+              // numeric columns come back as strings from PostgREST.
+              { user_id: "u3", equipped_garment_id: "g3", garment_relative_x: "12.5", garment_relative_y: "0", garment_scale: "0.8" },
             ],
             error: null,
           })
         : queryResult({
             data: [
               row({ id: "g1", owner_id: "u1", image_path: "org-1/g1.png" }),
-              // Someone else's top, and a pair of bottoms: neither may be worn.
+              // Someone else's top may not be worn.
               row({ id: "g2", owner_id: "u9", image_path: "org-1/g2.png" }),
               row({ id: "g3", owner_id: "u3", kind: "bottom", image_path: "org-1/g3.png" }),
             ],
@@ -115,8 +116,11 @@ describe("supabaseGarmentStore", () => {
 
     const equipped = await supabaseGarmentStore.getEquipped(["u1", "u2", "u3"]);
 
-    expect(Object.keys(equipped)).toEqual(["u1"]);
+    expect(Object.keys(equipped).sort()).toEqual(["u1", "u3"]);
     expect(equipped.u1.id).toBe("g1");
+    expect(equipped.u1.fit).toEqual({ relativeX: 5, relativeY: -3, scale: 1.4 });
+    expect(equipped.u3.kind).toBe("bottom");
+    expect(equipped.u3.fit).toEqual({ relativeX: 12.5, relativeY: 0, scale: 0.8 });
   });
 
   it("deletes the file before the row", async () => {
@@ -139,7 +143,7 @@ describe("supabaseGarmentStore", () => {
     expect(order).toEqual(["file", "row"]);
   });
 
-  it("saves the equipped top on the user's accessories row", async () => {
+  it("saves the worn garment and a reset fit on the user's accessories row", async () => {
     const query = queryResult({ data: null, error: null });
     supabaseMock.from.mockReturnValue(query);
 
@@ -147,7 +151,31 @@ describe("supabaseGarmentStore", () => {
 
     expect(supabaseMock.from).toHaveBeenCalledWith("accessories");
     expect(query.upsert).toHaveBeenCalledWith(
-      { user_id: "u1", org_id: "org-1", equipped_garment_id: null },
+      {
+        user_id: "u1",
+        org_id: "org-1",
+        equipped_garment_id: null,
+        garment_relative_x: 0,
+        garment_relative_y: 0,
+        garment_scale: 1,
+      },
+      { onConflict: "user_id" },
+    );
+  });
+
+  it("saves the user's placement inside the database limits", async () => {
+    const query = queryResult({ data: null, error: null });
+    supabaseMock.from.mockReturnValue(query);
+
+    await supabaseGarmentStore.setEquipped("u1", "org-1", "g1", { relativeX: 50, relativeY: -7, scale: 1.5 });
+
+    expect(query.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        equipped_garment_id: "g1",
+        garment_relative_x: 40,
+        garment_relative_y: -7,
+        garment_scale: 1.5,
+      }),
       { onConflict: "user_id" },
     );
   });
