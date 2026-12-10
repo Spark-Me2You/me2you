@@ -113,7 +113,10 @@ export const HubView: React.FC = () => {
           <span className="font-averia text-body-lg leading-none tracking-[1px]">hang up your outfit!</span>
         </button>
       )}
-      <PinnedRegistrationQR />
+      {/* TEMPORARY: the top-right QR overlaps the clothesline rope and button,
+          so it is hidden in that room. Show it everywhere again once the
+          clothesline has its own spot. */}
+      {roomId !== CLOTHESLINE_ROOM && <PinnedRegistrationQR />}
       <CameraPreview />
     </>
   );

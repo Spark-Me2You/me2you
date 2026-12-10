@@ -24,7 +24,7 @@ utils/lineLayout.ts             ← garment spots on the wall's ropes (pure, tes
 
 | Place | What |
 |---|---|
-| Hub, left meeting room (`CLOTHESLINE_ROOM`) | A short rope of recent garments in the top-right corner (decoration, not interactive), with the "clothesline" button (`bg-action-clothesline`) under it |
+| Hub, left meeting room (`CLOTHESLINE_ROOM`) | A short rope of recent garments in the top-right corner (decoration, not interactive), with the "clothesline" button (`bg-action-clothesline`) under it. The pinned "scan to join" QR is temporarily hidden in this room so it doesn't overlap them (`HubView.tsx`) |
 | Clothesline screen | The full line, how-it-works note, "add my outfit". "exit" goes back to the hub room it was opened from |
 | Hub walkers | Each mii wears the garment its user equipped, where they placed it |
 | Phone, profile "my mii" tab | The mii in its worn garment (cached in `profileCache` alongside the prop) |
