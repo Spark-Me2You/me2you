@@ -161,6 +161,14 @@ export const CustomizeAvatarView: React.FC = () => {
 
   // --- Save ---
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const handleSave = async () => {
     if (!user || !userProfile?.org_id) return;
     setIsSaving(true);
@@ -173,7 +181,12 @@ export const CustomizeAvatarView: React.FC = () => {
       );
       // So the profile page shows the new accessory straight away.
       profileCache.setAccessorySettings(user.id, settings);
-      navigate("/user/profile", { replace: true });
+      // The phone's back gesture may have left this page mid-save.
+      if (!mountedRef.current) return;
+      // Back to the edit screen this was opened from (UserProfileView keeps
+      // edit mode in history state), or to the profile if opened directly.
+      if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+      else navigate("/user/profile", { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "failed to save");
     } finally {
@@ -288,7 +301,8 @@ export const CustomizeAvatarView: React.FC = () => {
                   ? navigate(-1)
                   : navigate("/user/profile")
               }
-              className="flex-1 border-[#ccc] bg-[rgba(0,0,0,0.05)] text-[#666] hover:bg-[rgba(0,0,0,0.1)] cursor-pointer rounded-[14px] border-2 border-solid px-[14px] py-[18px] font-jersey text-[22px] tracking-[1px] lowercase [transition:background_0.2s,transform_0.1s] active:enabled:[transform:scale(0.98)]"
+              disabled={isSaving}
+              className="flex-1 border-[#ccc] bg-[rgba(0,0,0,0.05)] text-[#666] hover:enabled:bg-[rgba(0,0,0,0.1)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer rounded-[14px] border-2 border-solid px-[14px] py-[18px] font-jersey text-[22px] tracking-[1px] lowercase [transition:background_0.2s,transform_0.1s] active:enabled:[transform:scale(0.98)]"
             >
               cancel
             </button>

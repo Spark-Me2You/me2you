@@ -47,6 +47,11 @@ export const profileCache = {
     accessoryEntry = { userId, value, savedAt: Date.now() };
   },
 
+  /** Forget the profile only, e.g. after a photo change. */
+  clearProfile: () => {
+    profileEntry = null;
+  },
+
   clear: () => {
     profileEntry = null;
     accessoryEntry = null;

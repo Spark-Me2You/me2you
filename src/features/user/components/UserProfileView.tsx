@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/core/auth";
 import { profileService } from "@/features/profile-editor/services/profileService";
 import type {
@@ -16,23 +16,29 @@ import logo from "@/assets/me2you.png";
 import labelBanner1 from "@/assets/label_banner1.svg";
 import labelBanner2 from "@/assets/label_banner2b.svg";
 import labelBanner3 from "@/assets/label_banner3.svg";
-import { UserProfileEditForm } from "./UserProfileEditForm";
+import { UserProfileEditForm, type ProfileDraft } from "./UserProfileEditForm";
 import { UserPhotoCaptureModal } from "./UserPhotoCaptureModal";
 import { UserMiiPixiPreview } from "./UserMiiPixiPreview";
 import { ClaimScanner } from "@/features/claim";
 
 const TAB =
-  "flex-1 cursor-pointer border-0 border-r-2 border-solid border-[#e44805] px-1 py-2 font-jersey text-[16px] tracking-[1px] lowercase [transition:background_0.2s,color_0.2s] last:border-r-0";
-const TAB_ACTIVE = "bg-[#e44805] text-white";
-const TAB_IDLE = "bg-[rgba(228,72,5,0.08)] text-[#e44805] hover:bg-[rgba(228,72,5,0.15)]";
+  "flex-1 cursor-pointer border-0 border-r-2 border-solid border-orange px-1 py-2 font-jersey text-[16px] tracking-[1px] lowercase [transition:background_0.2s,color_0.2s] last:border-r-0";
+const TAB_ACTIVE = "bg-orange text-white";
+const TAB_IDLE = "bg-orange/8 text-orange hover:bg-orange/15";
 const BTN =
   "cursor-pointer rounded-[14px] font-jersey tracking-[1px] lowercase [transition:background_0.2s,transform_0.1s] active:[transform:scale(0.98)]";
-const OUTLINE_BTN = `${BTN} border-2 border-solid px-[10px] py-4 text-[18px]`;
+// Hierarchy: two primary actions (edit profile, games), two secondary
+// actions (messages, scan), then quiet text links for account stuff.
+const PRIMARY_BTN = `${BTN} w-full border-0 bg-orange px-[14px] py-5 text-[26px] tracking-[2px] text-white shadow-[0_4px_0_var(--color-orange-dark)] hover:bg-orange-dark`;
+const SECONDARY_BTN = `${BTN} border-2 border-solid border-orange bg-white/75 px-[10px] py-4 text-[19px] text-orange hover:bg-white`;
+const TEXT_LINK =
+  "cursor-pointer border-0 bg-transparent p-2 font-jersey text-[17px] tracking-[1px] text-ink-muted lowercase underline-offset-4 hover:underline";
 const FIELD_WRAPPER =
   "relative py-[6px] before:absolute before:top-[10px] before:left-[-6px] before:z-[2] before:h-[10px] before:w-[40px] before:rotate-[-25deg] before:rounded-[2px] before:bg-[rgba(220,210,60,0.8)] after:absolute after:right-[-6px] after:bottom-[10px] after:z-[2] after:h-[10px] after:w-[40px] after:rotate-[-18deg] after:rounded-[2px] after:bg-[rgba(220,210,60,0.8)]";
 
 export const UserProfileView: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { signOut, setUserProfile, session } = useAuth();
   const currentUserId = session?.user.id ?? null;
 
@@ -45,7 +51,12 @@ export const UserProfileView: React.FC = () => {
     () => profileCache.getAccessorySettings(currentUserId) ?? DEFAULT_ACCESSORY_SETTINGS,
   );
   const [isLoading, setIsLoading] = useState(() => profileCache.getProfile(currentUserId) === null);
-  const [mode, setMode] = useState<"view" | "edit">("view");
+  // Edit mode lives in history state too, so coming back from "customize
+  // avatar" (opened from the edit screen) lands on the edit screen again.
+  const [mode, setMode] = useState<"view" | "edit">(
+    () => ((location.state as { mode?: string } | null)?.mode === "edit" ? "edit" : "view"),
+  );
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -169,6 +180,23 @@ export const UserProfileView: React.FC = () => {
     return ++saveRequestIdRef.current;
   }, []);
 
+  const openEdit = () => {
+    setMode("edit");
+    navigate(location.pathname, { replace: true, state: { mode: "edit" } });
+  };
+
+  // The edit form unmounts on the way to "customize avatar", so its unsaved
+  // values ride along in this page's history entry.
+  const openCustomize = (draft: ProfileDraft) => {
+    navigate(location.pathname, { replace: true, state: { mode: "edit", draft } });
+    navigate("/user/customize");
+  };
+
+  const closeEdit = () => {
+    setMode("view");
+    navigate(location.pathname, { replace: true, state: null });
+  };
+
   const handleSaveProfile = async (data: UpdateProfileInput) => {
     if (!profileData) return;
 
@@ -201,7 +229,7 @@ export const UserProfileView: React.FC = () => {
           profile: updated,
         };
       });
-      setMode("view");
+      closeEdit();
     } catch (e) {
       if (!mountedRef.current || requestNum !== saveRequestIdRef.current) {
         return;
@@ -237,6 +265,9 @@ export const UserProfileView: React.FC = () => {
         },
       );
 
+      // Before the mounted check: the cached photo is stale even if we've left.
+      profileCache.clearProfile();
+
       if (!mountedRef.current || requestNum !== saveRequestIdRef.current) {
         return;
       }
@@ -246,14 +277,10 @@ export const UserProfileView: React.FC = () => {
           `photo saved, but bobblehead generation failed: ${result.bobbleheadError}`,
         );
       }
+      // Stay in the saving state until the new photo is loaded, so nothing
+      // can be opened against the old one. (Errors are logged inside.)
+      await loadCoreProfile({ setLoading: false });
       setIsPhotoModalOpen(false);
-
-      void loadCoreProfile({ setLoading: false }).catch((refreshError) => {
-        console.warn(
-          "[UserProfileView] Post-photo profile refresh failed:",
-          refreshError,
-        );
-      });
     } catch (e) {
       if (!mountedRef.current || requestNum !== saveRequestIdRef.current) {
         return;
@@ -302,7 +329,7 @@ export const UserProfileView: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
+      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-page-gradient">
         <img src={logo} alt="me2you" className="pointer-events-none absolute top-[7px] left-1/2 z-[100] w-[270px] origin-top -translate-x-1/2 rotate-[3.41deg] select-none" />
         <div className="flex flex-1 items-center justify-center pt-[120px] pb-[60px]">
           <LoadingText className="text-[32px]" />
@@ -314,15 +341,15 @@ export const UserProfileView: React.FC = () => {
   if (!profileData) {
     if (profileLoadError) {
       return (
-        <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
+        <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-page-gradient">
           <img src={logo} alt="me2you" className="pointer-events-none absolute top-[7px] left-1/2 z-[100] w-[270px] origin-top -translate-x-1/2 rotate-[3.41deg] select-none" />
           <div className="flex min-h-0 flex-1 flex-col items-center overflow-x-hidden overflow-y-auto px-[30px] pt-[120px] pb-[60px] [-webkit-overflow-scrolling:touch] before:min-h-0 before:flex-[1_0_0] after:min-h-0 after:flex-[1_0_0]">
             <div className="w-full max-w-[350px] shrink-0 rounded-[24px] bg-glass px-[30px] py-10 shadow-glass backdrop-brightness-98 backdrop-hue-rotate-10 backdrop-saturate-105">
               <div>
-                <span className="font-jersey text-[14px] text-[rgba(255,255,255,0.9)] lowercase">{profileLoadError}</span>
+                <span className="font-jersey text-[14px] text-white/90 lowercase">{profileLoadError}</span>
                 <button
                   type="button"
-                  className={`${BTN} col-span-full border-2 border-solid border-[#7105e4] bg-[rgba(113,5,228,0.08)] px-[14px] py-5 text-[20px] text-[#7105e4] hover:bg-[rgba(113,5,228,0.16)]`}
+                  className={`${BTN} col-span-full border-2 border-solid border-purple bg-purple/8 px-[14px] py-5 text-[20px] text-purple hover:bg-purple/16`}
                   onClick={() => {
                     setProfileLoadError(null);
                     void loadCoreProfile();
@@ -346,15 +373,17 @@ export const UserProfileView: React.FC = () => {
       <>
         <UserProfileEditForm
           initialData={profileData}
+          initialDraft={(location.state as { draft?: ProfileDraft } | null)?.draft}
           gestureImageUrl={profileData.imageUrl}
           accessorySettings={accessorySettings}
           bobbleheadLandmarks={profileData.bobbleheadLandmarks}
           onSave={handleSaveProfile}
           onCancel={() => {
-            setMode("view");
+            closeEdit();
             setSaveError(null);
           }}
           onChangePhoto={() => setIsPhotoModalOpen(true)}
+          onCustomizeAvatar={openCustomize}
           isSubmitting={isSaving}
           error={saveError}
         />
@@ -379,7 +408,7 @@ export const UserProfileView: React.FC = () => {
       {isScannerOpen && (
         <ClaimScanner onClose={() => setIsScannerOpen(false)} />
       )}
-      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[linear-gradient(to_bottom,#58e7f7_0%,#fefffb_100%)]">
+      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-page-gradient">
         {/* Hidden SVG filter for fractal texture */}
         <svg width="0" height="0" style={{ position: "absolute" }}>
           <defs>
@@ -411,8 +440,8 @@ export const UserProfileView: React.FC = () => {
 
         <div className="flex min-h-0 flex-1 flex-col items-center overflow-x-hidden overflow-y-auto px-[30px] pt-[120px] pb-[60px] [-webkit-overflow-scrolling:touch] before:min-h-0 before:flex-[1_0_0] after:min-h-0 after:flex-[1_0_0]">
           <div className="w-full max-w-[350px] shrink-0 rounded-[24px] bg-glass px-[30px] py-10 shadow-glass backdrop-brightness-98 backdrop-hue-rotate-10 backdrop-saturate-105">
-            <div className="mx-auto mb-6 flex aspect-square w-full max-w-[260px] flex-col overflow-hidden rounded-[16px] border-[3px] border-solid border-[#e44805] bg-white">
-              <div className="flex w-full shrink-0 border-b-2 border-solid border-[#e44805]">
+            <div className="mx-auto mb-6 flex aspect-square w-full max-w-[260px] flex-col overflow-hidden rounded-[16px] border-[3px] border-solid border-orange bg-white">
+              <div className="flex w-full shrink-0 border-b-2 border-solid border-orange">
                 <button
                   type="button"
                   className={`${TAB} ${activeTab === "picture" ? TAB_ACTIVE : TAB_IDLE}`}
@@ -437,7 +466,7 @@ export const UserProfileView: React.FC = () => {
                       className="block h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#e44805,#d3e405)]">
+                    <div className="flex h-full w-full items-center justify-center bg-linear-135 from-orange to-lime">
                       <span className="font-jersey text-[72px] text-white uppercase">
                         {profile.name.charAt(0).toUpperCase()}
                       </span>
@@ -445,7 +474,7 @@ export const UserProfileView: React.FC = () => {
                   )
                 ) : (
                   <UserMiiPixiPreview
-                    className="relative h-full w-full bg-[#fefffb]"
+                    className="relative h-full w-full bg-cream"
                     bobbleheadUrl={profileData.bobbleheadUrl}
                     accessorySettings={accessorySettings}
                     landmarks={profileData.bobbleheadLandmarks}
@@ -455,7 +484,7 @@ export const UserProfileView: React.FC = () => {
             </div>
 
             <div className="mb-[30px] flex flex-col gap-4">
-              <h1 className="m-0 text-center font-jersey text-[42px] tracking-[2px] text-[#e44805] lowercase">{profile.name}</h1>
+              <h1 className="m-0 text-center font-jersey text-[42px] tracking-[2px] text-orange lowercase">{profile.name}</h1>
 
               {profile.pronouns && (
                 <div className={FIELD_WRAPPER}>
@@ -520,88 +549,78 @@ export const UserProfileView: React.FC = () => {
 
             {saveError && <p className="m-0 mb-3 text-center font-jersey text-[15px] text-[#d32f2f]">{saveError}</p>}
 
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                className={`${OUTLINE_BTN} border-[#2e7d32] bg-[rgba(46,125,50,0.1)] text-[#2e7d32] hover:bg-[rgba(46,125,50,0.2)]`}
-                onClick={() => setIsScannerOpen(true)}
-              >
-                scan a code
-              </button>
-              <button
-                onClick={() => navigate("/user/game-scores")}
-                className={`${OUTLINE_BTN} border-[#1e88e5] bg-[rgba(30,136,229,0.1)] text-[#1e88e5] hover:bg-[rgba(30,136,229,0.2)]`}
-              >
-                game scores
-              </button>
-              <button
-                onClick={() => navigate("/user/gallery")}
-                className={`${OUTLINE_BTN} border-[#e91e63] bg-[rgba(233,30,99,0.1)] text-[#e91e63] hover:bg-[rgba(233,30,99,0.2)]`}
-              >
-                my drawings
-              </button>
-              <button
-                onClick={() => navigate("/user/messages")}
-                className={`${OUTLINE_BTN} border-[#7b1fa2] bg-[rgba(123,31,162,0.1)] text-[#7b1fa2] hover:bg-[rgba(123,31,162,0.2)]`}
-              >
+            <button onClick={openEdit} className={`${PRIMARY_BTN} mb-3`}>
+              edit profile
+            </button>
+
+            <button type="button" className={`${PRIMARY_BTN} mb-4`} onClick={() => navigate("/user/games")}>
+              games
+            </button>
+
+            <div className="mb-6 grid grid-cols-2 gap-2">
+              <button type="button" className={SECONDARY_BTN} onClick={() => navigate("/user/messages")}>
                 messages
               </button>
-            </div>
-
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <button
-                onClick={() => navigate("/user/customize")}
-                className={`${BTN} col-span-full border-2 border-solid border-[#7105e4] bg-[rgba(113,5,228,0.08)] px-[14px] py-5 text-[20px] text-[#7105e4] hover:bg-[rgba(113,5,228,0.16)]`}
-              >
-                customize avatar
-              </button>
-              <button
-                onClick={() => navigate("/user/candy")}
-                className={`${OUTLINE_BTN} col-span-full border-[#e44805] bg-[rgba(228,72,5,0.1)] text-[#e44805] hover:bg-[rgba(228,72,5,0.2)]`}
-              >
-                my candy
+              <button type="button" className={SECONDARY_BTN} onClick={() => setIsScannerOpen(true)}>
+                scan a code
               </button>
             </div>
 
-            <div className="mb-2 flex gap-2">
+            <div className="flex items-center justify-center gap-2">
               <button
-                onClick={() => setMode("edit")}
-                className={`${BTN} flex-2 border-2 border-solid border-[#e44805] bg-[#e44805] px-[14px] py-5 text-[22px] text-white hover:bg-[#c53d04]`}
+                type="button"
+                className={TEXT_LINK}
+                aria-expanded={isSettingsOpen}
+                onClick={() => {
+                  setIsSettingsOpen((open) => !open);
+                  setIsConfirmingDelete(false);
+                  setDeleteError(null);
+                }}
               >
-                edit profile
+                settings {isSettingsOpen ? "▴" : "▾"}
               </button>
-              <button onClick={handleSignOut} className={`${BTN} flex-1 border-0 bg-[#d32f2f] px-[14px] py-5 text-[20px] text-white hover:bg-[#b71c1c]`}>
+              <span className="text-[#999]" aria-hidden="true">·</span>
+              <button type="button" className={TEXT_LINK} onClick={handleSignOut}>
                 sign out
               </button>
             </div>
 
-            {isConfirmingDelete ? (
-              <div className="mt-0 flex gap-2">
-                <button
-                  onClick={handleDeleteAccount}
-                  disabled={isDeleting}
-                  className={`${BTN} flex-2 border-0 bg-[#b71c1c] p-[10px] text-[18px] text-white hover:enabled:bg-[#8b0000] active:enabled:[transform:scale(0.98)] disabled:cursor-not-allowed disabled:bg-[#c8a0a0]`}
-                >
-                  {isDeleting ? "deleting..." : "tap again to confirm"}
-                </button>
-                <button
-                  onClick={() => {
-                    setIsConfirmingDelete(false);
-                    setDeleteError(null);
-                  }}
-                  disabled={isDeleting}
-                  className={`${BTN} flex-1 border-2 border-solid border-[#ccc] bg-[rgba(0,0,0,0.05)] p-[10px] text-[18px] text-[#666] hover:enabled:bg-[rgba(0,0,0,0.1)] disabled:cursor-not-allowed disabled:opacity-50`}
-                >
-                  cancel
-                </button>
+            {isSettingsOpen && (
+              <div className="mt-3 rounded-[14px] border border-solid border-ink/12 bg-white/60 p-3">
+                {isConfirmingDelete ? (
+                  <>
+                    <p className="m-0 mb-2 text-center font-jersey text-[16px] text-[#b71c1c] lowercase">
+                      this deletes your profile, photos and drawings for good.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleDeleteAccount}
+                        disabled={isDeleting}
+                        className={`${BTN} flex-2 border-0 bg-[#b71c1c] p-[10px] text-[18px] text-white hover:enabled:bg-[#8b0000] disabled:cursor-not-allowed disabled:bg-[#c8a0a0]`}
+                      >
+                        {isDeleting ? "deleting..." : "yes, delete it"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsConfirmingDelete(false);
+                          setDeleteError(null);
+                        }}
+                        disabled={isDeleting}
+                        className={`${BTN} flex-1 border-2 border-solid border-[#ccc] bg-ink/5 p-[10px] text-[18px] text-ink-muted hover:enabled:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        cancel
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button
+                    onClick={handleDeleteAccount}
+                    className="w-full cursor-pointer border-0 bg-transparent p-2 font-jersey text-[17px] tracking-[1px] text-[#b71c1c] lowercase hover:underline"
+                  >
+                    delete account
+                  </button>
+                )}
               </div>
-            ) : (
-              <button
-                onClick={handleDeleteAccount}
-                className="mt-0 w-full cursor-pointer rounded-[14px] border-2 border-solid border-[#b71c1c] bg-[rgba(183,28,28,0.05)] bg-[repeating-linear-gradient(-45deg,rgba(183,28,28,0.25)_0px,rgba(183,28,28,0.25)_2px,transparent_2px,transparent_12px)] p-[10px] font-jersey text-[20px] tracking-[1px] text-[#b71c1c] lowercase [transition:background-color_0.2s,transform_0.1s] hover:bg-[rgba(183,28,28,0.18)] active:[transform:scale(0.98)]"
-              >
-                delete account
-              </button>
             )}
 
             {deleteError && <p className="m-0 mt-2 text-center font-jersey text-[15px] text-[#b71c1c]">{deleteError}</p>}

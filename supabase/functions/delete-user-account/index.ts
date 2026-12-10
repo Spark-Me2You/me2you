@@ -3,7 +3,7 @@
  *
  * Permanently deletes the calling user's account. Steps:
  * 1. Verifies the caller's JWT and resolves their org_id from the database (RLS enforced).
- * 2. Removes all storage objects under images/{org_id}/{user_id}/ in the images bucket.
+ * 2. Removes the user's storage objects: images/{org_id}/{user_id}/ and drawings/{user_id}/.
  * 3. Calls auth.admin.deleteUser() — which cascades to public.user, public.admin,
  *    public.image, public.gesture_image, and public.cropped_image via the FK ON DELETE
  *    CASCADE constraints established in migration 013_add_cascade_deletes.sql.
@@ -238,55 +238,39 @@ serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
 
-    // 4. List all storage objects under {org_id}/{user_id}/ recursively
-    const storagePrefix = `${orgId}/${userId}`;
-    let storagePaths: string[] = [];
-    try {
-      storagePaths = await listAllStorageFiles(
-        supabaseAdmin,
-        "images",
-        storagePrefix,
-      );
-    } catch (error) {
-      console.error(
-        "[delete-user-account] Failed to list storage objects:",
-        error,
-      );
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: "Failed to list image files",
-          error_code: "STORAGE_ERROR",
-        }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
-    }
+    // 4. List the user's files in every bucket that holds them. Drawings are
+    //    stored under {user_id}/ (see claim-drawing), images under {org_id}/{user_id}/.
+    const userFolders = [
+      { bucket: "images", prefix: `${orgId}/${userId}` },
+      { bucket: "drawings", prefix: userId },
+    ];
 
-    console.log(
-      `[delete-user-account] Found ${storagePaths.length} storage objects to remove`,
-    );
-
-    // 5. Delete all storage objects in batches (before auth user, so a retry is possible on failure)
+    // 5. Delete them in batches (before auth user, so a retry is possible on failure)
     let storageDeletedCount = 0;
-    if (storagePaths.length > 0) {
+    for (const { bucket, prefix } of userFolders) {
       try {
-        storageDeletedCount = await deleteStorageFilesInBatches(
+        const storagePaths = await listAllStorageFiles(
           supabaseAdmin,
-          "images",
+          bucket,
+          prefix,
+        );
+        console.log(
+          `[delete-user-account] Found ${storagePaths.length} objects to remove in ${bucket}`,
+        );
+        storageDeletedCount += await deleteStorageFilesInBatches(
+          supabaseAdmin,
+          bucket,
           storagePaths,
         );
       } catch (error) {
         console.error(
-          "[delete-user-account] Failed to remove storage objects:",
+          `[delete-user-account] Failed to clean up ${bucket} bucket:`,
           error,
         );
         return new Response(
           JSON.stringify({
             success: false,
-            error: "Failed to delete image files",
+            error: "Failed to delete stored files",
             error_code: "STORAGE_ERROR",
           }),
           {
@@ -315,7 +299,7 @@ serve(async (req) => {
         JSON.stringify({
           success: false,
           error:
-            "Account images removed but account deletion failed. Please contact support to complete removal.",
+            "Account files removed but account deletion failed. Please contact support to complete removal.",
           error_code: "AUTH_DELETE_FAILED",
         }),
         {

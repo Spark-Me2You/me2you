@@ -93,7 +93,7 @@ export const UserCandyPage: React.FC = () => {
     <div className="mx-auto box-border h-dvh w-full max-w-[430px] overflow-x-hidden overflow-y-auto bg-[linear-gradient(180deg,#e6f2ff_0%,#c4dff5_100%)] px-4 pt-6 pb-12 font-jersey-arial [-webkit-overflow-scrolling:touch]">
       <div className="sticky -top-6 z-10 -mx-4 -mt-6 mb-5 flex items-center justify-between bg-[#e6f2ff] p-4">
         <h1 className="m-0 text-[36px] tracking-[4px] text-[#003366]">my candy</h1>
-        <button className="cursor-pointer rounded-[8px] border-2 border-solid border-[#a7d1f5] bg-white px-[18px] py-2 font-jersey-arial text-[18px] tracking-[2px] text-[#003366]" onClick={() => navigate("/user/profile")}>
+        <button className="cursor-pointer rounded-[8px] border-2 border-solid border-[#a7d1f5] bg-white px-[18px] py-2 font-jersey-arial text-[18px] tracking-[2px] text-[#003366]" onClick={() => navigate("/user/games")}>
           Back
         </button>
       </div>

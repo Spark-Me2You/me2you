@@ -81,6 +81,7 @@ This is a React + Vite + TypeScript SPA backed by Supabase (PostgreSQL, Auth, St
 | `/user` | public | `UserLandingPage` |
 | `/user/profile` | user | `UserProfileView` |
 | `/user/gallery` | user | `UserGalleryPage` |
+| `/user/games` | user | `UserGamesPage` (links to scores, candy) |
 | `/user/game-scores` | user | `UserGameScoresPage` |
 | `/user/customize` | user | `CustomizeAvatarView` |
 | `/user/messages` | user | `MessagesView` |
