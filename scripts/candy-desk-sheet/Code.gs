@@ -1,10 +1,11 @@
 /**
  * Candy Desk: Google Apps Script for the front-desk candy sheet.
  *
- * Bound to the staff Google Sheet (Extensions → Apps Script). One row per
- * voucher: a Gumball Slice candy coin, or a Bounty prize (the Prize column
- * says which). Staff change Status to "Redeemed" when they hand it over;
- * that's saved to Supabase straight away. Every minute the script
+ * Bound to the staff Google Sheet (Extensions → Apps Script). Two tabs, one
+ * row per voucher: "Candy desk" for Gumball Slice candy coins and "Bounty
+ * prizes" for Bounty game prizes (someone reached the bounty bucks goal).
+ * Staff change Status to "Redeemed" when they hand it over; that's saved to
+ * Supabase straight away. Every minute the script
  * pulls every voucher from Supabase: new wins are added, rows are corrected
  * from the database, unsaved changes are retried, and rows for deleted
  * accounts are removed.
@@ -13,7 +14,18 @@
  * Setup and ownership handoff: README.md next to this file.
  */
 
-const SHEET_NAME = 'Candy desk';
+// Each voucher goes on the tab for its kind (candy_desk_vouchers().prize;
+// vouchers from before that field existed are candy).
+const TABS = [
+  { name: 'Candy desk', prize: 'candy coin' },
+  { name: 'Bounty prizes', prize: 'bounty prize' },
+];
+const TAB_NAMES = TABS.map((t) => t.name);
+
+/** The tab a voucher belongs on. */
+function tabFor_(v) {
+  return (TABS.find((t) => t.prize === v.prize) || TABS[0]).name;
+}
 
 const STATUS = {
   READY: 'Ready to claim',
@@ -25,8 +37,7 @@ const STATUS_LABEL = { issued: STATUS.READY, redeemed: STATUS.REDEEMED, void: ST
 
 // 1-based columns. VOUCHER_ID and SYNCED are hidden: SYNCED is the status
 // Supabase last confirmed, so a Status cell that differs from it is a staff
-// change that hasn't been saved yet. PRIZE came later, so it goes after them
-// rather than shifting the columns of sheets already in use.
+// change that hasn't been saved yet.
 const COL = {
   WON_AT: 1,
   NAME: 2,
@@ -37,10 +48,9 @@ const COL = {
   NOTES: 7,
   VOUCHER_ID: 8,
   SYNCED: 9,
-  PRIZE: 10,
 };
-const NUM_COLS = 10;
-const HEADERS = ['won at', 'name', 'me2you email', 'code', 'status', 'redeemed at', 'notes', 'voucher id', 'synced status', 'prize'];
+const NUM_COLS = 9;
+const HEADERS = ['won at', 'name', 'me2you email', 'code', 'status', 'redeemed at', 'notes', 'voucher id', 'synced status'];
 
 const TIMEZONE = 'America/New_York';
 const DATE_FORMAT = 'ddd mmm d, h:mm am/pm';
@@ -78,9 +88,9 @@ function setUp() {
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   ss.setSpreadsheetTimeZone(TIMEZONE);
-  const sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME, 0);
-
-  formatSheet_(sheet);
+  TABS.forEach((tab, i) => {
+    formatSheet_(ss.getSheetByName(tab.name) || ss.insertSheet(tab.name, i));
+  });
 
   ScriptApp.getProjectTriggers()
     .filter((t) => ['sync', 'handleEdit'].includes(t.getHandlerFunction()))
@@ -92,7 +102,7 @@ function setUp() {
   if (result.error) {
     ui.alert('Set up, but the first sync failed', result.error, ui.ButtonSet.OK);
   } else {
-    ui.alert('Candy desk is set up', 'New wins will appear within a minute.', ui.ButtonSet.OK);
+    ui.alert('Candy desk is set up', 'New candy wins and bounty prizes will appear within a minute.', ui.ButtonSet.OK);
   }
 }
 
@@ -106,7 +116,6 @@ function formatSheet_(sheet) {
   sheet.setColumnWidth(COL.STATUS, 140);
   sheet.setColumnWidth(COL.REDEEMED_AT, 170);
   sheet.setColumnWidth(COL.NOTES, 260);
-  sheet.setColumnWidth(COL.PRIZE, 130);
   sheet.hideColumns(COL.VOUCHER_ID, 2);
 
   const rows = sheet.getMaxRows() - 1;
@@ -114,7 +123,11 @@ function formatSheet_(sheet) {
   sheet.getRange(2, COL.REDEEMED_AT, rows, 1).setNumberFormat(DATE_FORMAT);
   // Plain text, or a code like 2345 would be read as a number.
   sheet.getRange(2, COL.CODE, rows, 1).setNumberFormat('@').setFontFamily('Roboto Mono').setFontWeight('bold');
-  sheet.getRange(2, COL.PRIZE, rows, 1).setFontWeight('bold');
+  // A test build of this script put a "prize" column after the hidden ones;
+  // clear it if it's there.
+  if (sheet.getMaxColumns() > NUM_COLS && sheet.getRange(1, NUM_COLS + 1).getValue() === 'prize') {
+    sheet.getRange(1, NUM_COLS + 1, sheet.getMaxRows(), 1).clearContent().setFontWeight('normal');
+  }
 
   // Staff can only pick these two; the script also writes "Cancelled".
   sheet.getRange(2, COL.STATUS, rows, 1).setDataValidation(
@@ -124,7 +137,7 @@ function formatSheet_(sheet) {
       .build(),
   );
 
-  const body = [sheet.getRange(2, 1, rows, COL.NOTES), sheet.getRange(2, COL.PRIZE, rows, 1)];
+  const body = [sheet.getRange(2, 1, rows, COL.NOTES)];
   sheet.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule()
       .whenFormulaSatisfied(`=$E2="${STATUS.READY}"`)
@@ -162,7 +175,7 @@ function formatSheet_(sheet) {
 function handleEdit(e) {
   const range = e.range;
   const sheet = range.getSheet();
-  if (sheet.getName() !== SHEET_NAME) return;
+  if (!TAB_NAMES.includes(sheet.getName())) return;
   if (range.getColumn() > COL.STATUS || range.getLastColumn() < COL.STATUS) return;
 
   const firstRow = Math.max(range.getRow(), 2);
@@ -230,52 +243,20 @@ function sync() {
 
   const props = PropertiesService.getScriptProperties();
   try {
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-    if (!sheet) throw new Error(`No "${SHEET_NAME}" tab. Run Candy desk → Set up / repair sheet.`);
-
-    const vouchers = callDesk_({ action: 'list' }).vouchers;
-    const byId = new Map(vouchers.map((v) => [v.voucher_id, v]));
-
-    const lastRow = sheet.getLastRow();
-    const rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, NUM_COLS).getValues() : [];
-    const seen = new Set();
-    const gone = [];
-
-    rows.forEach((row, i) => {
-      const rowNum = i + 2;
-      const id = row[COL.VOUCHER_ID - 1];
-      if (!id) return; // a row staff added by hand: leave it alone
-      seen.add(id);
-
-      let voucher = byId.get(id);
-      if (!voucher) {
-        gone.push(rowNum); // account deleted, so its vouchers are too
-        return;
-      }
-
-      if (row[COL.STATUS - 1] !== row[COL.SYNCED - 1]) {
-        const pushed = pushStatus_(sheet, rowNum, row);
-        if (!pushed) return; // still pending, or put back
-        voucher = Object.assign({}, voucher, pushed);
-      }
-      writeVoucher_(sheet, rowNum, row, voucher);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheets = TABS.map((tab) => {
+      const sheet = ss.getSheetByName(tab.name);
+      if (!sheet) throw new Error(`No "${tab.name}" tab. Run Candy desk → Set up / repair sheet.`);
+      return sheet;
     });
 
+    const vouchers = callDesk_({ action: 'list' }).vouchers;
     // An empty list with rows on the sheet is far more likely a fault than
     // every account being deleted, so never purge on one.
-    if (vouchers.length > 0) {
-      for (let i = gone.length - 1; i >= 0; i--) sheet.deleteRow(gone[i]);
-    }
-
-    const fresh = vouchers.filter((v) => !seen.has(v.voucher_id));
-    if (fresh.length > 0) {
-      const needed = sheet.getLastRow() + fresh.length - sheet.getMaxRows();
-      if (needed > 0) {
-        sheet.insertRowsAfter(sheet.getMaxRows(), needed + 500);
-        formatSheet_(sheet);
-      }
-      sheet.getRange(sheet.getLastRow() + 1, 1, fresh.length, NUM_COLS).setValues(fresh.map((v) => rowFor_(v, '')));
-    }
+    const canPurge = vouchers.length > 0;
+    sheets.forEach((sheet) => {
+      syncTab_(sheet, vouchers.filter((v) => tabFor_(v) === sheet.getName()), canPurge);
+    });
 
     if (props.getProperty('FAILURES')) props.deleteProperty('FAILURES');
     return { count: vouchers.length };
@@ -293,6 +274,55 @@ function sync() {
 // ------------------------------------------------------------
 // Helpers
 // ------------------------------------------------------------
+
+/**
+ * Brings one tab in line with its vouchers: saves staff changes, corrects
+ * rows, appends new vouchers, and (when canPurge) removes rows whose voucher
+ * is gone or now belongs on the other tab.
+ */
+function syncTab_(sheet, vouchers, canPurge) {
+  const byId = new Map(vouchers.map((v) => [v.voucher_id, v]));
+
+  const lastRow = sheet.getLastRow();
+  const rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, NUM_COLS).getValues() : [];
+  const seen = new Set();
+  const gone = [];
+
+  rows.forEach((row, i) => {
+    const rowNum = i + 2;
+    const id = row[COL.VOUCHER_ID - 1];
+    if (!id) return; // a row staff added by hand: leave it alone
+    seen.add(id);
+
+    let voucher = byId.get(id);
+    if (!voucher) {
+      gone.push(rowNum); // account deleted (or the voucher belongs on the other tab)
+      return;
+    }
+
+    if (row[COL.STATUS - 1] !== row[COL.SYNCED - 1]) {
+      const pushed = pushStatus_(sheet, rowNum, row);
+      if (!pushed) return; // still pending, or put back
+      voucher = Object.assign({}, voucher, pushed);
+    }
+    writeVoucher_(sheet, rowNum, row, voucher);
+  });
+
+  if (canPurge) {
+    for (let i = gone.length - 1; i >= 0; i--) sheet.deleteRow(gone[i]);
+  }
+
+  const fresh = vouchers.filter((v) => !seen.has(v.voucher_id));
+  if (fresh.length > 0) {
+    const needed = sheet.getLastRow() + fresh.length - sheet.getMaxRows();
+    if (needed > 0) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), needed + 500);
+      formatSheet_(sheet);
+    }
+    sheet.getRange(sheet.getLastRow() + 1, 1, fresh.length, NUM_COLS).setValues(fresh.map((v) => rowFor_(v, '')));
+  }
+}
+
 
 /**
  * Saves a row's changed Status to Supabase. Returns the voucher's new
@@ -336,7 +366,6 @@ function rowFor_(v, notes) {
     notes,
     v.voucher_id,
     label,
-    v.prize || 'candy coin',
   ];
 }
 

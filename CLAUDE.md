@@ -152,7 +152,7 @@ Game input hooks read from `cursorStateRef` (the live ref from `useCvCursorEnabl
 - `generate-claim-token` / `execute-claim` / `claim-drawing` / `claim-message` — drawing and message claim flows
 - `accept-bounty` — Bounty game: turns a `bounty` claim token into a `bounty` row via `accept_bounty()` (no self-targets, one open bounty per hunter/target pair)
 - `claim-candy-reward` — Gumball Slice wins: issues a candy voucher (1 per user per day) via `issue_candy_voucher()`
-- `candy-desk` — the front-desk Google Sheet's endpoint (shared-secret header, no JWT): lists vouchers (candy coins and bounty prizes, told apart by a `prize` column) and redeems/un-redeems them. Sheet script + setup: `scripts/candy-desk-sheet/`
+- `candy-desk` — the front-desk Google Sheet's endpoint (shared-secret header, no JWT): lists vouchers (candy coins and bounty prizes, which the sheet puts on separate tabs) and redeems/un-redeems them. Sheet script + setup: `scripts/candy-desk-sheet/`
 - `delete-user-account` / `delete-user-images` — account deletion helpers
 
 ### Database (`supabase/migrations/`)
