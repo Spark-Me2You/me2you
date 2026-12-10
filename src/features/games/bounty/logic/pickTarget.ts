@@ -11,19 +11,25 @@ export interface BountyCandidate {
   name: string;
   photoUrl: string;
   accessory: HubUserData["user"]["accessory"];
+  /** Their bounty price, shown on the poster. */
+  price: number;
 }
 
 type Random = () => number;
 
-/** People who can be on a wanted poster: anyone with a profile photo. */
-export function toCandidates(users: HubUserData[]): BountyCandidate[] {
+/**
+ * People who can be on a wanted poster: anyone with a profile photo who is on
+ * the bounty board (`board` maps user id to price; opted-out people aren't in it).
+ */
+export function toCandidates(users: HubUserData[], board: ReadonlyMap<string, number>): BountyCandidate[] {
   return users
-    .filter((u) => !!u.profileImageUrl)
+    .filter((u) => !!u.profileImageUrl && board.has(u.user.id))
     .map((u) => ({
       id: u.user.id,
       name: u.user.name,
       photoUrl: u.profileImageUrl as string,
       accessory: u.user.accessory,
+      price: board.get(u.user.id) as number,
     }));
 }
 

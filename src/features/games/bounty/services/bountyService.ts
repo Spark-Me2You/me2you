@@ -9,6 +9,16 @@
 import { supabase } from "@/core/supabase/client";
 import { storageService } from "@/core/supabase/storage";
 
+/**
+ * 035_bounty_rewards.sql's functions and the bounty.reward column aren't in
+ * database.types.ts until that migration is applied and `npm run gen:types`
+ * is re-run. Until then its RPCs go through this untyped handle; switch them
+ * back to `supabase.rpc` after regenerating.
+ */
+const rpc035 = supabase as unknown as {
+  rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+};
+
 export type BountyStatus = "open" | "caught";
 
 export interface Bounty {
@@ -23,6 +33,8 @@ export interface Bounty {
   answer: string | null;
   createdAt: string;
   caughtAt: string | null;
+  /** The target's price when caught, split 50/50; null if the catch paid nothing. */
+  reward: number | null;
 }
 
 interface RawBountyRow {
@@ -37,14 +49,33 @@ interface RawBountyRow {
   answer: string | null;
   created_at: string;
   caught_at: string | null;
+  reward: number | null;
 }
 
 export type CatchResult =
-  | { status: "caught" | "already_caught"; hunterName: string; questionText: string }
+  | {
+      status: "caught" | "already_caught";
+      hunterName: string;
+      questionText: string;
+      /** Each side's half of the reward; 0 when this pair already settled up. */
+      payout: number;
+      /** The target's price after this catch. */
+      newPrice: number;
+    }
   | { status: "error"; error: string };
 
+/** The caller's own bounty numbers, for the phone. */
+export interface BountyStats {
+  optOut: boolean;
+  /** Their current price (what a hunter splits with them next). */
+  price: number;
+  timesCaught: number;
+  /** Bounty bucks earned, as hunter and as target. */
+  bucks: number;
+}
+
 const COLUMNS =
-  "id, org_id, hunter_id, target_id, hunter_name, target_name, question_text, status, answer, created_at, caught_at";
+  "id, org_id, hunter_id, target_id, hunter_name, target_name, question_text, status, answer, created_at, caught_at, reward";
 
 function toBounty(row: RawBountyRow): Bounty {
   return {
@@ -59,6 +90,7 @@ function toBounty(row: RawBountyRow): Bounty {
     answer: row.answer,
     createdAt: row.created_at,
     caughtAt: row.caught_at,
+    reward: row.reward ?? null,
   };
 }
 
@@ -80,7 +112,7 @@ export const bountyService = {
       console.error("[bountyService] list error:", error);
       throw new Error(error.message || "Failed to load bounties");
     }
-    return (data as RawBountyRow[]).map(toBounty);
+    return (data as unknown as RawBountyRow[]).map(toBounty);
   },
 
   /** The target's photo for a wanted card, or null if there isn't one we can show. */
@@ -105,7 +137,7 @@ export const bountyService = {
 
   /** Called by the target after scanning the hunter's catch code. */
   catchBounty: async (bountyId: string): Promise<CatchResult> => {
-    const { data, error } = await supabase.rpc("catch_bounty", { p_bounty_id: bountyId });
+    const { data, error } = await rpc035.rpc("catch_bounty", { p_bounty_id: bountyId });
     if (error) {
       console.error("[bountyService] catch error:", error);
       return { status: "error", error: error.message || "Could not catch this bounty" };
@@ -113,8 +145,59 @@ export const bountyService = {
     const message = rpcError(data);
     if (message) return { status: "error", error: message };
 
-    const d = data as { status: "caught" | "already_caught"; hunter_name: string; question_text: string };
-    return { status: d.status, hunterName: d.hunter_name, questionText: d.question_text };
+    const d = data as {
+      status: "caught" | "already_caught";
+      hunter_name: string;
+      question_text: string;
+      payout?: number | null;
+      new_price?: number | null;
+    };
+    return {
+      status: d.status,
+      hunterName: d.hunter_name,
+      questionText: d.question_text,
+      payout: d.payout ?? 0,
+      newPrice: d.new_price ?? 0,
+    };
+  },
+
+  /** The caller's price, catches, bucks and opt-out setting. */
+  getMyStats: async (): Promise<BountyStats> => {
+    const { data, error } = await rpc035.rpc("my_bounty_stats");
+    if (error) {
+      console.error("[bountyService] stats error:", error);
+      throw new Error(error.message || "Failed to load bounty stats");
+    }
+    const d = (data ?? {}) as { opt_out?: boolean; price?: number; times_caught?: number; bucks?: number };
+    return {
+      optOut: d.opt_out ?? false,
+      price: d.price ?? 0,
+      timesCaught: d.times_caught ?? 0,
+      bucks: d.bucks ?? 0,
+    };
+  },
+
+  /** Opts the caller out of (or back into) being a bounty target. */
+  setOptOut: async (optOut: boolean): Promise<void> => {
+    const { error } = await rpc035.rpc("set_bounty_opt_out", { p_opt_out: optOut });
+    if (error) {
+      console.error("[bountyService] opt-out error:", error);
+      throw new Error(error.message || "Could not save the setting");
+    }
+  },
+
+  /**
+   * Kiosk: everyone who can be put on a poster, with their price. Opted-out
+   * people aren't in the map.
+   */
+  getBoard: async (): Promise<Map<string, number>> => {
+    const { data, error } = await rpc035.rpc("get_bounty_board");
+    if (error) {
+      console.error("[bountyService] board error:", error);
+      throw new Error(error.message || "Failed to load the bounty board");
+    }
+    const rows = (data ?? []) as { user_id: string; price: number }[];
+    return new Map(rows.map((r) => [r.user_id, r.price]));
   },
 
   /** Called by the hunter once caught. Throws with a friendly message on failure. */

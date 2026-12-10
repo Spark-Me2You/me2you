@@ -23,6 +23,7 @@ const row = {
   answer: null,
   created_at: '2026-11-19T10:00:00Z',
   caught_at: null,
+  reward: null,
 }
 
 describe('bountyService', () => {
@@ -55,11 +56,50 @@ describe('bountyService', () => {
     expect(await bountyService.getTargetPhotoUrl('t', 'org')).toBeNull()
   })
 
-  it('catches a bounty', async () => {
-    supabaseMock.rpc.mockResolvedValue({ data: { status: 'caught', hunter_name: 'Hank', question_text: 'q?' }, error: null })
+  it('catches a bounty and reports the split and new price', async () => {
+    supabaseMock.rpc.mockResolvedValue({
+      data: { status: 'caught', hunter_name: 'Hank', question_text: 'q?', reward: 100, payout: 50, new_price: 250 },
+      error: null,
+    })
 
-    expect(await bountyService.catchBounty(ID)).toEqual({ status: 'caught', hunterName: 'Hank', questionText: 'q?' })
+    expect(await bountyService.catchBounty(ID)).toEqual({
+      status: 'caught',
+      hunterName: 'Hank',
+      questionText: 'q?',
+      payout: 50,
+      newPrice: 250,
+    })
     expect(supabaseMock.rpc).toHaveBeenCalledWith('catch_bounty', { p_bounty_id: ID })
+  })
+
+  it('reports a zero payout when the pair already settled up', async () => {
+    supabaseMock.rpc.mockResolvedValue({
+      data: { status: 'caught', hunter_name: 'Hank', question_text: 'q?', reward: null, payout: 0, new_price: 100 },
+      error: null,
+    })
+    expect(await bountyService.catchBounty(ID)).toMatchObject({ payout: 0, newPrice: 100 })
+  })
+
+  it('maps the caller\'s stats', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: { opt_out: true, price: 250, times_caught: 2, bucks: 75 }, error: null })
+    expect(await bountyService.getMyStats()).toEqual({ optOut: true, price: 250, timesCaught: 2, bucks: 75 })
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('my_bounty_stats')
+  })
+
+  it('saves the opt-out setting and throws on failure', async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: null })
+    await bountyService.setOptOut(true)
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('set_bounty_opt_out', { p_opt_out: true })
+
+    supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: { message: 'nope' } })
+    await expect(bountyService.setOptOut(false)).rejects.toThrow('nope')
+  })
+
+  it('loads the kiosk board as a map of user id to price', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: [{ user_id: 'a', price: 50 }, { user_id: 'b', price: 2500 }], error: null })
+    const board = await bountyService.getBoard()
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('get_bounty_board')
+    expect([...board]).toEqual([['a', 50], ['b', 2500]])
   })
 
   it('passes along a catch rejection message', async () => {

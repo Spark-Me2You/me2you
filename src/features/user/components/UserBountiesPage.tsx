@@ -1,6 +1,7 @@
 /**
  * My Bounties (phone)
- * Open bounties (wanted cards with a catch code for the target to scan),
+ * Your bounty stats (bucks, price, times caught), open bounties (wanted
+ * cards with a catch code for the target to scan),
  * caught ones waiting for the answer, the trophy log, and the times this
  * player was caught themselves. Updates live when a target scans a catch code.
  */
@@ -11,10 +12,12 @@ import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/core/auth";
 import { LoadingText } from "@/shared/components/LoadingText";
 import { WantedPoster } from "@/features/games/bounty/components/WantedPoster";
+import { formatBucks } from "@/features/games/bounty/config/bountyConfig";
 import {
   bountyService,
   catchUrl,
   type Bounty,
+  type BountyStats,
 } from "@/features/games/bounty/services/bountyService";
 
 // Same page shell as UserCandyPage, with wanted-poster accents.
@@ -22,6 +25,29 @@ const H2 = "mt-2 mb-[10px] text-[24px] font-normal tracking-[2px] text-wanted-in
 const NOTE = "mt-0 mb-3 text-[18px] tracking-[1px] text-wanted-ink/75";
 const LOG_CARD = "flex flex-col gap-1 rounded-[10px] border-2 border-solid border-wanted-ink/40 bg-white/70 p-3";
 const META = "text-[16px] tracking-[1px] text-wanted-ink/70 lowercase";
+/** "+$50", or nothing when the catch paid nothing. */
+const Payout: React.FC<{ reward: number | null }> = ({ reward }) =>
+  reward ? <span className="text-[20px] tracking-[1px] text-wanted-red">+{formatBucks(reward / 2)}</span> : null;
+
+const StatsCard: React.FC<{ stats: BountyStats }> = ({ stats }) => (
+  <div className="mb-6 grid grid-cols-3 gap-2 rounded-[10px] border-[3px] border-solid border-wanted-ink bg-parchment p-3 text-center text-wanted-ink">
+    <div className="flex flex-col gap-1">
+      <span className="font-western text-[28px] leading-none text-wanted-red">{formatBucks(stats.bucks)}</span>
+      <span className="text-[15px] tracking-[1px] lowercase">bounty bucks</span>
+    </div>
+    <div className="flex flex-col gap-1">
+      <span className="font-western text-[28px] leading-none text-wanted-red">
+        {stats.optOut ? "—" : formatBucks(stats.price)}
+      </span>
+      <span className="text-[15px] tracking-[1px] lowercase">{stats.optOut ? "not wanted" : "your bounty"}</span>
+    </div>
+    <div className="flex flex-col gap-1">
+      <span className="font-western text-[28px] leading-none text-wanted-red">{stats.timesCaught}</span>
+      <span className="text-[15px] tracking-[1px] lowercase">times caught</span>
+    </div>
+  </div>
+);
+
 const BUTTON =
   "w-full cursor-pointer rounded-[10px] border-[3px] border-solid border-wanted-ink px-4 py-3 font-jersey-arial text-[22px] tracking-[2px] lowercase";
 
@@ -105,13 +131,15 @@ export const UserBountiesPage: React.FC = () => {
   const justAcceptedId = (location.state as { justAcceptedId?: string } | null)?.justAcceptedId;
 
   const [bounties, setBounties] = useState<Bounty[]>([]);
+  const [stats, setStats] = useState<BountyStats | null>(null);
   const [photos, setPhotos] = useState<Record<string, string | null>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(
-    () =>
-      bountyService
+  const load = useCallback(() => {
+    // Stats are a nice-to-have: the page still works if they fail.
+    bountyService.getMyStats().then(setStats, () => setStats(null));
+    return bountyService
         .listVisible()
         .then(
           (list) => {
@@ -120,9 +148,8 @@ export const UserBountiesPage: React.FC = () => {
           },
           (e: unknown) => setError(e instanceof Error ? e.message : "failed to load bounties"),
         )
-        .finally(() => setIsLoading(false)),
-    [],
-  );
+        .finally(() => setIsLoading(false));
+  }, []);
 
   useEffect(() => {
     load();
@@ -180,6 +207,8 @@ export const UserBountiesPage: React.FC = () => {
         <LoadingText className="mt-10 text-[24px]" />
       ) : (
         <>
+          {stats && <StatsCard stats={stats} />}
+
           {needsAnswer.length > 0 && (
             <div className="mb-6 flex flex-col gap-3">
               {needsAnswer.map((b) => (
@@ -206,7 +235,10 @@ export const UserBountiesPage: React.FC = () => {
             <div className="mb-6 flex flex-col gap-3">
               {collected.map((b) => (
                 <div key={b.id} className={LOG_CARD}>
-                  <span className="text-[22px] tracking-[2px] text-wanted-ink">{b.targetName}</span>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-[22px] tracking-[2px] text-wanted-ink">{b.targetName}</span>
+                    <Payout reward={b.reward} />
+                  </div>
                   <span className="font-averia text-[16px] text-wanted-ink/80">{b.questionText}</span>
                   <span className="font-mono text-[16px] text-ink">“{b.answer}”</span>
                 </div>
@@ -220,7 +252,10 @@ export const UserBountiesPage: React.FC = () => {
               <div className="mb-6 flex flex-col gap-3">
                 {caughtMe.map((b) => (
                   <div key={b.id} className={LOG_CARD}>
-                    <span className="text-[22px] tracking-[2px] text-wanted-ink">by {b.hunterName}</span>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-[22px] tracking-[2px] text-wanted-ink">by {b.hunterName}</span>
+                      <Payout reward={b.reward} />
+                    </div>
                     <span className="font-averia text-[16px] text-wanted-ink/80">{b.questionText}</span>
                     {b.answer ? (
                       <span className="font-mono text-[16px] text-ink">“{b.answer}”</span>

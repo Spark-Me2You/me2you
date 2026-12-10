@@ -20,6 +20,7 @@ import { UserProfileEditForm, type ProfileDraft } from "./UserProfileEditForm";
 import { UserPhotoCaptureModal } from "./UserPhotoCaptureModal";
 import { UserMiiPixiPreview } from "./UserMiiPixiPreview";
 import { ClaimScanner } from "@/features/claim";
+import { BountyTargetSetting } from "./BountyTargetSetting";
 
 const TAB =
   "flex-1 cursor-pointer border-0 border-r-2 border-solid border-orange px-1 py-2 font-jersey text-[16px] tracking-[1px] lowercase [transition:background_0.2s,color_0.2s] last:border-r-0";
@@ -587,6 +588,7 @@ export const UserProfileView: React.FC = () => {
 
             {isSettingsOpen && (
               <div className="mt-3 rounded-[14px] border border-solid border-ink/12 bg-white/60 p-3">
+                <BountyTargetSetting />
                 {isConfirmingDelete ? (
                   <>
                     <p className="m-0 mb-2 text-center font-jersey text-[16px] text-[#b71c1c] lowercase">

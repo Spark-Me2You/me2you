@@ -11,7 +11,8 @@ import { hubService } from "@/features/hub/services/hubService";
 import { PinnedRegistrationQR } from "@/features/kiosk";
 import { ExitButton, LoadingText } from "@/shared/components";
 import type { GameProps } from "../../types/game";
-import { BOUNTY_CONFIG as C } from "../config/bountyConfig";
+import { BOUNTY_CONFIG as C, formatBucks } from "../config/bountyConfig";
+import { bountyService } from "../services/bountyService";
 import { QUESTION_BANK, type BountyQuestion } from "../config/questionBank";
 import {
   buildReel,
@@ -53,11 +54,10 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
   useEffect(() => {
     if (!kioskOrgId) return;
     let cancelled = false;
-    hubService
-      .getAllOrgUsers(kioskOrgId)
-      .then((users) => {
+    Promise.all([hubService.getAllOrgUsers(kioskOrgId), bountyService.getBoard()])
+      .then(([users, board]) => {
         if (cancelled) return;
-        const candidates = toCandidates(users);
+        const candidates = toCandidates(users, board);
         setPool(candidates);
         setScreen(candidates.length >= C.MIN_POOL ? "intro" : "empty");
       })
@@ -119,7 +119,7 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
         <>
           <h1 className={`${TITLE} text-[clamp(96px,18vh,200px)]`}>Bounty</h1>
           <p className={`${BODY} max-w-[1000px]`}>
-            spin the wheel to get your target. find them in person, ask them the question, and have them scan your catch code to claim the bounty.
+            spin the wheel to get your target. find them in person, ask them the question, and have them scan your catch code. you split the reward 50/50, and their bounty goes up.
           </p>
           <button className={PRIMARY} onClick={spin}>spin</button>
         </>
@@ -139,6 +139,7 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
             name={round.target.name}
             photoUrl={round.target.photoUrl}
             question={round.question.text}
+            reward={round.target.price}
           />
           <div className="flex flex-col items-center gap-6">
             <button className={PRIMARY} onClick={() => setScreen("accept")}>accept challenge?</button>
@@ -153,6 +154,7 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
             name={round.target.name}
             photoUrl={round.target.photoUrl}
             question={round.question.text}
+            reward={round.target.price}
           />
           <div className="flex flex-col items-center gap-6">
             <BountyAccept target={round.target} question={round.question} onAccepted={() => setScreen("accepted")} />
@@ -164,7 +166,9 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
       {screen === "accepted" && round && (
         <>
           <h1 className={`${TITLE} text-[clamp(72px,13vh,150px)]`}>bounty accepted!</h1>
-          <p className={BODY}>go find {round.target.name}, partner. check your phone for the details.</p>
+          <p className={BODY}>
+            go find {round.target.name}, partner. catch them and you each get {formatBucks(round.target.price / 2)}. check your phone for the details.
+          </p>
         </>
       )}
 

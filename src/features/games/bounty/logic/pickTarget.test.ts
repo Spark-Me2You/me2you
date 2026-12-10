@@ -8,7 +8,7 @@ const user = (id: string, photo: string | null): HubUserData => ({
   profileImageUrl: photo,
 })
 
-const cand = (id: string): BountyCandidate => ({ id, name: id, photoUrl: `${id}.jpg`, accessory: null })
+const cand = (id: string): BountyCandidate => ({ id, name: id, photoUrl: `${id}.jpg`, accessory: null, price: 50 })
 
 /** Deterministic random sequence. */
 const seq = (...values: number[]) => {
@@ -17,10 +17,18 @@ const seq = (...values: number[]) => {
 }
 
 describe('toCandidates', () => {
-  it('keeps only people with a photo', () => {
-    const result = toCandidates([user('a', 'a.jpg'), user('b', null), user('c', 'c.jpg')])
+  const board = new Map([['a', 50], ['b', 100], ['c', 2500]])
+
+  it('keeps only people with a photo, and attaches their price', () => {
+    const result = toCandidates([user('a', 'a.jpg'), user('b', null), user('c', 'c.jpg')], board)
     expect(result.map((c) => c.id)).toEqual(['a', 'c'])
-    expect(result[0]).toEqual({ id: 'a', name: 'name-a', photoUrl: 'a.jpg', accessory: null })
+    expect(result[0]).toEqual({ id: 'a', name: 'name-a', photoUrl: 'a.jpg', accessory: null, price: 50 })
+    expect(result[1].price).toBe(2500)
+  })
+
+  it('leaves out people who are not on the board (opted out)', () => {
+    const result = toCandidates([user('a', 'a.jpg'), user('d', 'd.jpg')], board)
+    expect(result.map((c) => c.id)).toEqual(['a'])
   })
 })
 

@@ -2,12 +2,13 @@
  * Bounty Catch (phone)
  * Opened when the target of a bounty scans the hunter's catch code. Marks the
  * bounty caught (only the target's own account can) and tells them who caught
- * them and what they'll be asked.
+ * them, what they each earned, their new price, and what they'll be asked.
  */
 
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { LoadingText } from "@/shared/components/LoadingText";
+import { formatBucks } from "@/features/games/bounty/config/bountyConfig";
 import { bountyService, type CatchResult } from "@/features/games/bounty/services/bountyService";
 
 export const BountyCatchPage: React.FC = () => {
@@ -40,6 +41,20 @@ export const BountyCatchPage: React.FC = () => {
             {result.status === "caught" ? "you've been caught!" : "already caught"}
           </h1>
           <p className="m-0 text-[24px] tracking-[2px]">by {result.hunterName} 🤠</p>
+          <div className="flex flex-col gap-1 rounded-[8px] border-[3px] border-solid border-wanted-red bg-wanted-red/10 px-4 py-3">
+            {result.payout > 0 ? (
+              <span className="text-[24px] tracking-[2px] text-wanted-red">
+                you each get {formatBucks(result.payout)}
+              </span>
+            ) : (
+              <span className="text-[20px] tracking-[1px] text-wanted-ink">
+                you two already settled up, so no reward this time.
+              </span>
+            )}
+            <span className="text-[20px] tracking-[1px] text-wanted-ink">
+              your bounty is now <span className="font-western text-[26px] text-wanted-red">{formatBucks(result.newPrice)}</span>
+            </span>
+          </div>
           <div className="flex flex-col gap-2 rounded-[8px] border-[3px] border-solid border-wanted-ink bg-parchment px-4 py-3">
             <span className="text-[18px] tracking-[2px] text-wanted-red">they'll ask you:</span>
             <span className="font-averia text-[22px]">{result.questionText}</span>

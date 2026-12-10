@@ -139,7 +139,7 @@ Games are registered in `config/gamesConfig.ts` via `GAMES_REGISTRY` — add new
 |---|---|---|
 | `flapflap/` (1P) + `flapflap2p/` (2P) | Arm-flap pose detection (`useArmFlap`) via `usePoseDetection`; 2P assigns players per camera half (`assignPlayers.ts`, `SplitCameraPanel`) | `FlapFlapEngine.ts`, `FlapFlap2PEngine.ts` |
 | `drawit/` | Pinch-to-paint on canvas; daily word prompt | `DrawingCanvas.tsx` |
-| `bounty/` | Cursor clicks only (DOM, no Pixi): a spin reel lands on a random user with a photo, shows a wanted poster + question, and the player accepts with a claim QR. The hunt happens IRL: the target scans the hunter's catch code on `/user/bounties` | `BountyGame.tsx`, pure logic in `logic/` |
+| `bounty/` | Cursor clicks only (DOM, no Pixi): a spin reel lands on a random user with a photo, shows a wanted poster + question, and the player accepts with a claim QR. The hunt happens IRL: the target scans the hunter's catch code on `/user/bounties`. Each person's price rises per catch and the hunter and target split it 50/50 as bounty bucks (each pair pays once); users can opt out of being a target (`035_bounty_rewards.sql`) | `BountyGame.tsx`, pure logic in `logic/` |
 
 The registry entry for FlapFlap is `components/FlapFlapLauncher`, a 1P/2P mode-select that renders either game.
 
@@ -157,7 +157,7 @@ Game input hooks read from `cursorStateRef` (the live ref from `useCvCursorEnabl
 
 ### Database (`supabase/migrations/`)
 
-Sequential numbered migrations (001–026). Current schema includes: `users`, `admin`, `organization`, `image` (profile + gesture photos), `game_score`, `drawings`, claim tokens, `accessories`, `messages`, `candy_voucher` + `reward_config`, `bounty` (033). RLS policies scope kiosk reads by `auth.jwt() -> 'app_metadata' ->> 'org_id'`.
+Sequential numbered migrations (001–026). Current schema includes: `users`, `admin`, `organization`, `image` (profile + gesture photos), `game_score`, `drawings`, claim tokens, `accessories`, `messages`, `candy_voucher` + `reward_config`, `bounty` (033, rewards + opt-out in 035). RLS policies scope kiosk reads by `auth.jwt() -> 'app_metadata' ->> 'org_id'`.
 
 ### CV Gesture System
 

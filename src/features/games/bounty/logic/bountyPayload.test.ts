@@ -4,7 +4,7 @@ import { buildBountyPayload } from './bountyPayload'
 describe('buildBountyPayload', () => {
   it('carries the target and question for accept_bounty', () => {
     const payload = buildBountyPayload(
-      { id: 't1', name: 'Tess', photoUrl: 'p.jpg', accessory: null },
+      { id: 't1', name: 'Tess', photoUrl: 'p.jpg', accessory: null, price: 50 },
       { id: 'q07', text: "what's your go-to coffee order?" },
     )
     expect(payload).toMatchObject({

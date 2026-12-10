@@ -11,3 +11,18 @@ export const BOUNTY_CONFIG = {
   /** Need at least this many people with photos to play. */
   MIN_POOL: 2,
 } as const;
+
+/**
+ * Bounty price by number of paid catches (index 0 = never caught; the last
+ * step repeats). The server is the source of truth: keep this in sync with
+ * bounty_price() in supabase/migrations/035_bounty_rewards.sql.
+ */
+export const BOUNTY_PRICE_LADDER = [50, 100, 250, 500, 1000, 2500] as const;
+
+/** The top of the ladder: the poster reads "most wanted". */
+export const MOST_WANTED_PRICE = BOUNTY_PRICE_LADDER[BOUNTY_PRICE_LADDER.length - 1];
+
+/** "$1,000" */
+export function formatBucks(amount: number): string {
+  return `$${amount.toLocaleString("en-US")}`;
+}
