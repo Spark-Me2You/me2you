@@ -98,6 +98,8 @@ export const hubService = {
       const usersWithImages = new Map<string, HubUserData>();
 
       if (imagesData && imagesData.length > 0) {
+        const claimedUserIds = new Set<string>();
+
         await Promise.all(
           imagesData.map(async (img) => {
             // Extract user data (Supabase returns as array or object)
@@ -111,10 +113,12 @@ export const hubService = {
               return;
             }
 
-            // Skip if we already have this user (keep first image found)
-            if (usersWithImages.has(userData.id)) {
+            // Keep the first image per user. Claimed before the await below, so
+            // later duplicates see it while the URL is still being signed.
+            if (claimedUserIds.has(userData.id)) {
               return;
             }
+            claimedUserIds.add(userData.id);
 
             let profileImageUrl: string | null = null;
             try {
