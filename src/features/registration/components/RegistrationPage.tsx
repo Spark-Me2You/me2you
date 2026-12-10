@@ -15,6 +15,7 @@ import { SignUpStep } from './SignUpStep';
 import { ProfileStep } from './ProfileStep';
 import { PhotoStep } from './PhotoStep';
 import { BobbleheadPreviewStep } from './BobbleheadPreviewStep';
+import { BountyOptInStep } from './BountyOptInStep';
 import { SuccessStep } from './SuccessStep';
 import me2youLogo from '../../../assets/me2you.png';
 
@@ -39,6 +40,7 @@ const RegistrationWizard: React.FC = () => {
     handleProfileSubmit,
     handlePhotoSubmit,
     handleBobbleheadSubmit,
+    handleBountySubmit,
     previousStep,
     goToStep,
     registrationComplete,
@@ -101,6 +103,18 @@ const RegistrationWizard: React.FC = () => {
           />
         ) : null;
       }
+
+      case 'bounty':
+        return (
+          <BountyOptInStep
+            name={formData.name ?? ''}
+            photoUrl={croppedPhotoUrl}
+            onSubmit={handleBountySubmit}
+            isSubmitting={isSubmitting}
+            error={error}
+            onClearError={clearError}
+          />
+        );
 
       case 'success':
         return <SuccessStep userName={formData.name} />;

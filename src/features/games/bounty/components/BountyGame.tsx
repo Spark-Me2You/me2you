@@ -111,7 +111,7 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
       {screen === "empty" && (
         <>
           <h1 className={`${TITLE} text-[clamp(56px,10vh,110px)]`}>no outlaws in town yet</h1>
-          <p className={BODY}>once a few more people sign up with a photo, the bounties open up.</p>
+          <p className={BODY}>once a few more people say yes to wanted posters (in sign-up or edit profile on their phone), the bounties open up.</p>
         </>
       )}
 

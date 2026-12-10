@@ -26,7 +26,7 @@ describe('toCandidates', () => {
     expect(result[1].price).toBe(2500)
   })
 
-  it('leaves out people who are not on the board (opted out)', () => {
+  it('leaves out people who are not on the board (not opted in)', () => {
     const result = toCandidates([user('a', 'a.jpg'), user('d', 'd.jpg')], board)
     expect(result.map((c) => c.id)).toEqual(['a'])
   })

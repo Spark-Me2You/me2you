@@ -1,5 +1,5 @@
 -- Bounty rewards: a rising price per person, split 50/50 on a catch, plus an
--- opt-out from being a target.
+-- opt-in to being a target.
 --
 -- * Everyone's bounty price climbs each time they're caught (the poster shows
 --   it, so being caught is a brag, not a loss).
@@ -8,9 +8,10 @@
 -- * Each hunter -> target pair pays out once. Later catches of the same pair
 --   still count as catches but pay nothing and don't raise the price, so
 --   friends can't farm each other.
--- * People can opt out of being a target. They drop off the kiosk reel and
---   QR codes already on screen can't be accepted for them; open hunts stay
---   catchable (the target can just not scan).
+-- * Being a target is opt-in: sign-up asks, edit profile can change it, and
+--   everyone (including existing accounts) starts opted out. Opted-out people
+--   aren't on the kiosk reel and QR codes already on screen can't be accepted
+--   for them; open hunts stay catchable (the target can just not scan).
 --
 -- Numbered 035 because 034 is taken on feature/clothesline.
 --
@@ -19,7 +20,7 @@
 
 BEGIN;
 
-alter table "user" add column bounty_opt_out boolean not null default false;
+alter table "user" add column bounty_opt_in boolean not null default false;
 
 -- The target's price at the time of the catch; null when the catch paid
 -- nothing (repeat pair, or caught before this migration). Each side gets half.
@@ -77,7 +78,7 @@ as $$
   where coalesce((auth.jwt() -> 'app_metadata' ->> 'is_kiosk')::boolean, false)
     and u.org_id = (auth.jwt() -> 'app_metadata' ->> 'org_id')::uuid
     and u.visibility = 'public'
-    and not u.bounty_opt_out;
+    and u.bounty_opt_in;
 $$;
 
 revoke all on function public.get_bounty_board() from public, anon;
@@ -95,7 +96,7 @@ security definer
 set search_path = public
 as $$
   select jsonb_build_object(
-    'opt_out', coalesce((select bounty_opt_out from "user" where id = auth.uid()), false),
+    'opt_in', coalesce((select bounty_opt_in from "user" where id = auth.uid()), false),
     'price', bounty_price(bounty_paid_catches(auth.uid())),
     'times_caught', (select count(*) from bounty where target_id = auth.uid() and status = 'caught'),
     'bucks', coalesce((
@@ -109,25 +110,53 @@ revoke all on function public.my_bounty_stats() from public, anon;
 grant execute on function public.my_bounty_stats() to authenticated;
 
 -- ------------------------------------------------------------
--- set_bounty_opt_out: the profile setting
+-- set_bounty_opt_in: sign-up's bounty step and the edit-profile switch
 -- ------------------------------------------------------------
 
-create or replace function public.set_bounty_opt_out(p_opt_out boolean)
+create or replace function public.set_bounty_opt_in(p_opt_in boolean)
 returns void
 language sql
 security definer
 set search_path = public
 as $$
-  update "user" set bounty_opt_out = coalesce(p_opt_out, false) where id = auth.uid();
+  update "user" set bounty_opt_in = coalesce(p_opt_in, false) where id = auth.uid();
 $$;
 
-revoke all on function public.set_bounty_opt_out(boolean) from public, anon;
-grant execute on function public.set_bounty_opt_out(boolean) to authenticated;
+revoke all on function public.set_bounty_opt_in(boolean) from public, anon;
+grant execute on function public.set_bounty_opt_in(boolean) to authenticated;
+
+-- ------------------------------------------------------------
+-- my_open_bounty_payouts: what each of the caller's open hunts would pay
+-- ------------------------------------------------------------
+-- Each side's half of the target's current price, or 0 when this pair has
+-- already been paid. Prices can still rise before the catch.
+
+create or replace function public.my_open_bounty_payouts()
+returns table (bounty_id uuid, payout integer)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select b.id,
+    case
+      when exists (
+        select 1 from bounty p
+        where p.hunter_id = b.hunter_id and p.target_id = b.target_id and p.reward is not null
+      ) then 0
+      else bounty_price(bounty_paid_catches(b.target_id)) / 2
+    end
+  from bounty b
+  where b.hunter_id = auth.uid() and b.status = 'open';
+$$;
+
+revoke all on function public.my_open_bounty_payouts() from public, anon;
+grant execute on function public.my_open_bounty_payouts() to authenticated;
 
 -- ------------------------------------------------------------
 -- accept_bounty: now refuses opted-out targets
 -- ------------------------------------------------------------
--- Same as 033 except the target lookup.
+-- Same as 033 except the target lookup also requires bounty_opt_in.
 
 create or replace function public.accept_bounty(p_token_id uuid, p_hunter_id uuid)
 returns jsonb
@@ -185,7 +214,7 @@ begin
 
   select * into v_target
   from "user"
-  where id = v_target_id and org_id = v_token.org_id and visibility = 'public' and not bounty_opt_out;
+  where id = v_target_id and org_id = v_token.org_id and visibility = 'public' and bounty_opt_in;
   if not found then
     return jsonb_build_object('status', 'error', 'http', 404, 'error', 'This outlaw has left town. Spin again on the screen.');
   end if;

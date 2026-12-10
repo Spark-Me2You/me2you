@@ -81,18 +81,29 @@ describe('bountyService', () => {
   })
 
   it('maps the caller\'s stats', async () => {
-    supabaseMock.rpc.mockResolvedValue({ data: { opt_out: true, price: 250, times_caught: 2, bucks: 75 }, error: null })
-    expect(await bountyService.getMyStats()).toEqual({ optOut: true, price: 250, timesCaught: 2, bucks: 75 })
+    supabaseMock.rpc.mockResolvedValue({ data: { opt_in: true, price: 250, times_caught: 2, bucks: 75 }, error: null })
+    expect(await bountyService.getMyStats()).toEqual({ optIn: true, price: 250, timesCaught: 2, bucks: 75 })
     expect(supabaseMock.rpc).toHaveBeenCalledWith('my_bounty_stats')
   })
 
-  it('saves the opt-out setting and throws on failure', async () => {
+  it('defaults to opted out when stats are empty', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: null, error: null })
+    expect(await bountyService.getMyStats()).toMatchObject({ optIn: false })
+  })
+
+  it('saves the opt-in setting and throws on failure', async () => {
     supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: null })
-    await bountyService.setOptOut(true)
-    expect(supabaseMock.rpc).toHaveBeenCalledWith('set_bounty_opt_out', { p_opt_out: true })
+    await bountyService.setOptIn(true)
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('set_bounty_opt_in', { p_opt_in: true })
 
     supabaseMock.rpc.mockResolvedValueOnce({ data: null, error: { message: 'nope' } })
-    await expect(bountyService.setOptOut(false)).rejects.toThrow('nope')
+    await expect(bountyService.setOptIn(false)).rejects.toThrow('nope')
+  })
+
+  it('maps open-hunt payouts by bounty id', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: [{ bounty_id: ID, payout: 25 }], error: null })
+    expect([...(await bountyService.getOpenPayouts())]).toEqual([[ID, 25]])
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('my_open_bounty_payouts')
   })
 
   it('loads the kiosk board as a map of user id to price', async () => {

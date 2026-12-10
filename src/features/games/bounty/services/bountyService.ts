@@ -66,7 +66,8 @@ export type CatchResult =
 
 /** The caller's own bounty numbers, for the phone. */
 export interface BountyStats {
-  optOut: boolean;
+  /** Whether they've agreed to be on wanted posters. */
+  optIn: boolean;
   /** Their current price (what a hunter splits with them next). */
   price: number;
   timesCaught: number;
@@ -161,34 +162,48 @@ export const bountyService = {
     };
   },
 
-  /** The caller's price, catches, bucks and opt-out setting. */
+  /** The caller's price, catches, bucks and opt-in setting. */
   getMyStats: async (): Promise<BountyStats> => {
     const { data, error } = await rpc035.rpc("my_bounty_stats");
     if (error) {
       console.error("[bountyService] stats error:", error);
       throw new Error(error.message || "Failed to load bounty stats");
     }
-    const d = (data ?? {}) as { opt_out?: boolean; price?: number; times_caught?: number; bucks?: number };
+    const d = (data ?? {}) as { opt_in?: boolean; price?: number; times_caught?: number; bucks?: number };
     return {
-      optOut: d.opt_out ?? false,
+      optIn: d.opt_in ?? false,
       price: d.price ?? 0,
       timesCaught: d.times_caught ?? 0,
       bucks: d.bucks ?? 0,
     };
   },
 
-  /** Opts the caller out of (or back into) being a bounty target. */
-  setOptOut: async (optOut: boolean): Promise<void> => {
-    const { error } = await rpc035.rpc("set_bounty_opt_out", { p_opt_out: optOut });
+  /** Opts the caller in to (or out of) being a bounty target. */
+  setOptIn: async (optIn: boolean): Promise<void> => {
+    const { error } = await rpc035.rpc("set_bounty_opt_in", { p_opt_in: optIn });
     if (error) {
-      console.error("[bountyService] opt-out error:", error);
+      console.error("[bountyService] opt-in error:", error);
       throw new Error(error.message || "Could not save the setting");
     }
   },
 
   /**
-   * Kiosk: everyone who can be put on a poster, with their price. Opted-out
-   * people aren't in the map.
+   * What each of the caller's open hunts would pay each side if caught now
+   * (0 when that pair was already paid), by bounty id.
+   */
+  getOpenPayouts: async (): Promise<Map<string, number>> => {
+    const { data, error } = await rpc035.rpc("my_open_bounty_payouts");
+    if (error) {
+      console.error("[bountyService] payouts error:", error);
+      throw new Error(error.message || "Failed to load rewards");
+    }
+    const rows = (data ?? []) as { bounty_id: string; payout: number }[];
+    return new Map(rows.map((r) => [r.bounty_id, r.payout]));
+  },
+
+  /**
+   * Kiosk: everyone who can be put on a poster, with their price. Only
+   * opted-in people are in the map.
    */
   getBoard: async (): Promise<Map<string, number>> => {
     const { data, error } = await rpc035.rpc("get_bounty_board");

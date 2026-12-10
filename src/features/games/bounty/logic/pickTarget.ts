@@ -19,7 +19,7 @@ type Random = () => number;
 
 /**
  * People who can be on a wanted poster: anyone with a profile photo who is on
- * the bounty board (`board` maps user id to price; opted-out people aren't in it).
+ * the bounty board (`board` maps user id to price; only opted-in people are in it).
  */
 export function toCandidates(users: HubUserData[], board: ReadonlyMap<string, number>): BountyCandidate[] {
   return users

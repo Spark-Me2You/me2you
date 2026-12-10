@@ -37,9 +37,9 @@ const StatsCard: React.FC<{ stats: BountyStats }> = ({ stats }) => (
     </div>
     <div className="flex flex-col gap-1">
       <span className="font-western text-[28px] leading-none text-wanted-red">
-        {stats.optOut ? "—" : formatBucks(stats.price)}
+        {stats.optIn ? formatBucks(stats.price) : "—"}
       </span>
-      <span className="text-[15px] tracking-[1px] lowercase">{stats.optOut ? "not wanted" : "your bounty"}</span>
+      <span className="text-[15px] tracking-[1px] lowercase">{stats.optIn ? "your bounty" : "not wanted"}</span>
     </div>
     <div className="flex flex-col gap-1">
       <span className="font-western text-[28px] leading-none text-wanted-red">{stats.timesCaught}</span>
@@ -71,7 +71,10 @@ const AnswerForm: React.FC<{ bounty: Bounty; onSaved: () => void }> = ({ bounty,
 
   return (
     <div className="flex flex-col gap-2 rounded-[8px] border-[3px] border-solid border-wanted-red bg-parchment p-4">
-      <span className="text-[28px] tracking-[2px] text-wanted-red">caught! 🤠</span>
+      <span className="flex items-baseline justify-between text-[28px] tracking-[2px] text-wanted-red">
+        caught! 🤠
+        <Payout reward={bounty.reward} />
+      </span>
       <span className="text-[18px] tracking-[1px] text-wanted-ink">
         you asked {bounty.targetName}: <span className="font-averia">{bounty.questionText}</span>
       </span>
@@ -97,11 +100,22 @@ const AnswerForm: React.FC<{ bounty: Bounty; onSaved: () => void }> = ({ bounty,
   );
 };
 
-const OpenBounty: React.FC<{ bounty: Bounty; photoUrl: string | null; fresh: boolean }> = ({ bounty, photoUrl, fresh }) => {
+const OpenBounty: React.FC<{
+  bounty: Bounty;
+  photoUrl: string | null;
+  /** Each side's half if caught now; undefined until loaded. */
+  payout: number | undefined;
+  fresh: boolean;
+}> = ({ bounty, photoUrl, payout, fresh }) => {
   const [showCode, setShowCode] = useState(fresh);
 
   return (
     <WantedPoster compact name={bounty.targetName} photoUrl={photoUrl} question={bounty.questionText}>
+      {payout !== undefined && (
+        <span className="text-center text-[18px] tracking-[1px] text-wanted-red">
+          {payout > 0 ? `catch them and you each get ${formatBucks(payout)}` : "you already caught them once, so no reward this time"}
+        </span>
+      )}
       {showCode ? (
         <div className="mt-2 flex flex-col items-center gap-2">
           <div className="rounded-[8px] bg-white p-3">
@@ -132,6 +146,7 @@ export const UserBountiesPage: React.FC = () => {
 
   const [bounties, setBounties] = useState<Bounty[]>([]);
   const [stats, setStats] = useState<BountyStats | null>(null);
+  const [payouts, setPayouts] = useState<Map<string, number>>(new Map());
   const [photos, setPhotos] = useState<Record<string, string | null>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -139,6 +154,7 @@ export const UserBountiesPage: React.FC = () => {
   const load = useCallback(() => {
     // Stats are a nice-to-have: the page still works if they fail.
     bountyService.getMyStats().then(setStats, () => setStats(null));
+    bountyService.getOpenPayouts().then(setPayouts, () => setPayouts(new Map()));
     return bountyService
         .listVisible()
         .then(
@@ -223,7 +239,13 @@ export const UserBountiesPage: React.FC = () => {
           ) : (
             <div className="mb-6 flex flex-col gap-4">
               {open.map((b) => (
-                <OpenBounty key={b.id} bounty={b} photoUrl={photos[b.targetId] ?? null} fresh={b.id === justAcceptedId} />
+                <OpenBounty
+                  key={b.id}
+                  bounty={b}
+                  photoUrl={photos[b.targetId] ?? null}
+                  payout={payouts.get(b.id)}
+                  fresh={b.id === justAcceptedId}
+                />
               ))}
             </div>
           )}
