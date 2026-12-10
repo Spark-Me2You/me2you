@@ -172,4 +172,26 @@ CI sets no env vars, so it should fail the same way. The fix is to mock the Supa
 
 ## Next step
 
-Nothing is pruned until you approve it. The safe first pass is the bloat table plus the "correct" rows. "fix" rows change code, and "flag" rows need your decision.
+Decide the open rows listed under After.
+
+## After (branch `chore/comment-audit-fixes`)
+
+The sections above describe the code before this branch; their line numbers refer to it.
+
+| Rows | Outcome |
+|---|---|
+| Bloat table | 356 comments removed, 3 banners cut to one line. Compiled output and stripped CSS were identical before and after |
+| 2-7, 10-16, 22 (docstring only) | comments corrected; a dead commented-out import in `useCamera.tsx` also removed |
+| 1 | MediaPipe pinned to 0.10.34, WASM URLs match, `mediapipeVersion.test.ts` guards it |
+| 9 | flagged for concurrency, then fixed: the first image per user is now kept |
+| 17, 40 | fixed |
+| CI | `PixiHub.test.tsx` mocks the Supabase client |
+| 8, 18-21, 23-39, 41-45, 22 (code) | **open**, each needs a decision |
+
+| Command (no env vars) | Result |
+|---|---|
+| `npm run lint` | passed, 0 errors, 38 warnings |
+| `npm run build` (includes typecheck) | passed |
+| `npm test` | passed, 79 files, 627 tests |
+
+Not checked: camera features in a real browser with MediaPipe 0.10.34. The edge function changes are comments only.
