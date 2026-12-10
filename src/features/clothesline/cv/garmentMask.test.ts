@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   CATEGORY,
+  categoriesFromConfidences,
   clearNear,
+  mainGarment,
   erode,
   extractGarments,
   largestComponent,
@@ -165,7 +167,99 @@ describe("extractGarments top / bottom split", () => {
   });
 });
 
+describe("extractGarments fragments", () => {
+  it("ignores a stray face-labelled pixel low in the frame when placing the chin line", () => {
+    const categories = person();
+    categories[90 * W + 50] = CATEGORY.FACE_SKIN; // a hand read as face skin
+    const { top, bottom } = extractGarments({ categories, width: W, height: H, neckY: null, splitY: 70 });
+    expect(top!.bounds.yMin).toBeLessThan(40);
+    expect(bottom).not.toBeNull();
+  });
+
+  it("keeps both halves of a shirt that a hand cuts across", () => {
+    const categories = person();
+    paint(categories, CATEGORY.BODY_SKIN, 20, 48, 80, 52); // forearm across the chest
+    const { top } = extractGarments({ categories, width: W, height: H, neckY: null, splitY: 70 });
+    expect(top!.bounds.yMin).toBeLessThan(40);
+    expect(top!.bounds.yMax).toBeGreaterThan(60);
+    // The arm and the guard around it stay out.
+    for (const i of kept(top!.mask)) expect(categories[i]).toBe(CATEGORY.CLOTHES);
+    expect(top!.mask[50 * W + 50]).toBe(0);
+  });
+
+  it("splits at the colour change near the waist instead of the hip line", () => {
+    const categories = person();
+    const rgba = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const p = (y * W + x) * 4;
+        // White shirt down to row 62, blue trousers below.
+        rgba.set(y < 62 ? [240, 240, 240, 255] : [30, 40, 120, 255], p);
+      }
+    }
+    // The shirt (rows 34-70 in the category map) is relabelled: trousers start at 62.
+    const { top, bottom } = extractGarments({
+      categories,
+      width: W,
+      height: H,
+      neckY: null,
+      splitY: 70,
+      splitBand: { yFrom: 50, yTo: 80, xFrom: 35, xTo: 65 },
+      rgba,
+    });
+    expect(top!.bounds.yMax).toBe(61);
+    expect(bottom!.bounds.yMin).toBe(62);
+  });
+
+  it("keeps the hip line when the outfit is one colour", () => {
+    const rgba = new Uint8ClampedArray(W * H * 4).fill(128);
+    const { top, bottom } = extractGarments({
+      categories: person(),
+      width: W,
+      height: H,
+      neckY: null,
+      splitY: 70,
+      splitBand: { yFrom: 50, yTo: 80, xFrom: 35, xTo: 65 },
+      rgba,
+    });
+    expect(top!.bounds.yMax).toBe(69);
+    expect(bottom!.bounds.yMin).toBe(70);
+  });
+});
+
 describe("mask helpers", () => {
+  it("mainGarment joins pieces across a narrow gap and keeps big pieces in the same columns", () => {
+    const mask = new Uint8Array(W * H);
+    const fill = (x0: number, y0: number, x1: number, y1: number) => {
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) mask[y * W + x] = 1;
+    };
+    fill(30, 10, 70, 40); // main piece
+    fill(30, 42, 70, 50); // just below, across a 2-row gap
+    fill(35, 70, 65, 80); // far below, same columns, big enough
+    fill(88, 10, 98, 30); // beside, other columns
+    const piece = mainGarment(mask, W, H, 0, H, 3)!;
+    expect(piece.mask[45 * W + 50]).toBe(1);
+    expect(piece.mask[75 * W + 50]).toBe(1);
+    expect(piece.mask[20 * W + 90]).toBe(0);
+    expect(piece.mask[41 * W + 50]).toBe(0); // the gap stays empty
+    expect(piece.area).toBe(40 * 30 + 40 * 8 + 30 * 10);
+    expect(piece.bounds).toEqual({ xMin: 30, yMin: 10, xMax: 69, yMax: 79 });
+  });
+
+  it("categoriesFromConfidences picks the most confident class and interpolates between cells", () => {
+    // 2x1 source: left cell is clothes, right cell is background.
+    const background = new Float32Array([0.1, 0.9]);
+    const clothes = new Float32Array([0.9, 0.1]);
+    const out = categoriesFromConfidences(
+      [background, new Float32Array(2), new Float32Array(2), new Float32Array(2), clothes],
+      2,
+      1,
+      8,
+      1,
+    );
+    expect(Array.from(out)).toEqual([4, 4, 4, 4, 0, 0, 0, 0]);
+  });
+
   it("clearNear clears within the radius and no further", () => {
     const categories = new Uint8Array(W * H);
     categories[50 * W + 50] = CATEGORY.BODY_SKIN;
@@ -237,12 +331,18 @@ describe("poseCutLines", () => {
     expect(splitY).toBeCloseTo(120 + 60 * 0.1);
   });
 
+  it("searches for the waist between the hips, from above the hip joints to below them", () => {
+    const { splitBand } = poseCutLines(pose(), 100, 200);
+    expect(splitBand!.yFrom).toBeCloseTo(120 - 60 * 0.45);
+    expect(splitBand!.yTo).toBeCloseTo(120 + 60 * 0.35);
+    expect(splitBand!.xFrom).toBeCloseTo(44);
+    expect(splitBand!.xTo).toBeCloseTo(56);
+  });
+
   it("returns nothing without visible shoulders", () => {
-    expect(poseCutLines(undefined, 100, 200)).toEqual({ neckY: null, splitY: null });
-    expect(poseCutLines(pose({ 11: { x: 0.6, y: 0.3, visibility: 0.1 } }), 100, 200)).toEqual({
-      neckY: null,
-      splitY: null,
-    });
+    const none = { neckY: null, splitY: null, splitBand: null };
+    expect(poseCutLines(undefined, 100, 200)).toEqual(none);
+    expect(poseCutLines(pose({ 11: { x: 0.6, y: 0.3, visibility: 0.1 } }), 100, 200)).toEqual(none);
   });
 
   it("skips the split when the hips are hidden or below the frame", () => {

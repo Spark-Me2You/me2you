@@ -47,14 +47,22 @@ categories and is deliberately conservative:
 
 1. Only pixels labelled **clothes** are candidates. Background, hair, body skin, face skin and
    "others" are never copied.
-2. Everything at or above the **chin line** is dropped (bottom of the face-skin region plus a
-   margin, or the pose shoulder line if no face skin was found). If neither can be found the
-   capture is **rejected** rather than guessed.
+2. Everything at or above the **chin line** is dropped (bottom of the largest face-skin blob
+   plus a margin, or the pose shoulder line if no face skin was found). Stray face-labelled
+   pixels elsewhere, such as a hand, don't move it. If neither can be found the capture is
+   **rejected** rather than guessed.
 3. Clothes pixels within a guard radius of hair, face or skin are cleared, so soft mask edges
    can't carry a sliver of neck, hand or hair.
-4. The mask is eroded, and only the largest connected blob in each half is kept, which drops
-   stray specks (and most other people in the background).
+4. The mask is eroded, and only the **main garment** in each half is kept: the largest group of
+   pieces lying within `JOIN_GAP_FRACTION` of each other, plus any piece of at least
+   `SIDE_PIECE_FRACTION` of it that sits in the same columns (a shirt cut in two by a forearm
+   or a lanyard). Specks and people beside the visitor are dropped. Grouping never adds pixels:
+   the gap where the arm was stays transparent.
 5. The cutout's RGB is zeroed wherever alpha is 0, so nothing hides in transparent pixels.
+
+The models see the **centre square** of the camera frame (the model's input is square, so this
+doesn't squash the visitor and gives them more of its 256 px), and the per-class confidence
+masks are upsampled bilinearly so edges don't follow the model's coarse grid.
 
 These invariants are covered by `cv/garmentMask.test.ts`. Change them with care.
 
@@ -62,8 +70,18 @@ What the model **cannot** remove, and the review step exists for: name tags, lan
 badges, printed names or logos on a shirt, and the overall body silhouette. The review screen
 tells visitors to check and lets them toss either piece or walk away with nothing saved.
 
-Top and bottom are split at the pose landmarker's hip line. Dresses, coats and jumpsuits come
-out as one "top". Only tops can be worn on a mii; bottoms just hang on the line.
+Top and bottom are split where the clothes' colour changes most near the waist (searched
+between the hip joints, from a little above them to a little below), so a shirt doesn't keep
+the trousers' waistband. If there is no clear change (one colour head to toe), the split falls
+back to just below the pose landmarker's hip line. Dresses, coats and jumpsuits come out as one
+"top". Only tops can be worn on a mii; bottoms just hang on the line.
+
+## Taking the photo
+
+After the 3-2-1 the booth grabs one frame, **pauses the live view on it**, and shows a spinner
+while the models run. The models block the main thread, so the pipeline yields a frame between
+steps (`nextPaint`) and the spinner uses `animate-spin`, which keeps turning even while JS is
+busy. A failed attempt resumes the live view.
 
 ## Storage
 

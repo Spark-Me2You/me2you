@@ -5,7 +5,7 @@
  * for the length of this call and is never stored, uploaded or returned.
  */
 
-import type { ImageSegmenter, PoseLandmarker } from "@mediapipe/tasks-vision";
+import type { ImageSegmenter, ImageSegmenterResult, PoseLandmarker } from "@mediapipe/tasks-vision";
 import {
   createImageSegmenter,
   createPoseLandmarker,
@@ -16,6 +16,7 @@ import { CLOTHESLINE_CONFIG } from "../config/clotheslineConfig";
 import type { CapturedGarment, GarmentKind } from "../types";
 import { cutOutGarment } from "./garmentCutout";
 import {
+  categoriesFromConfidences,
   extractGarments,
   poseCutLines,
   type GarmentMask,
@@ -32,9 +33,12 @@ let segmenterPromise: Promise<ImageSegmenter> | null = null;
 let posePromise: Promise<PoseLandmarker> | null = null;
 
 const getSegmenter = () => {
+  // Confidence masks give smooth garment edges (see categoriesFromConfidences);
+  // the category mask is only a fallback, so it isn't requested.
   segmenterPromise ??= createImageSegmenter({
     ...imageSegmenterConfig,
-    outputConfidenceMasks: false,
+    outputCategoryMask: false,
+    outputConfidenceMasks: true,
   }).catch((error) => {
     segmenterPromise = null;
     throw error;
@@ -69,17 +73,32 @@ export function disposeClothesSegmenter(): void {
   void pose?.then((p) => p.close()).catch(() => {});
 }
 
-/** Draw the current video frame, un-mirrored, onto a work-sized canvas. */
+/**
+ * The centre square of a frame: the model's input is square, so a centre crop
+ * keeps the visitor unsquashed and bigger in it (and drops bystanders at the
+ * sides). The booth's framing guide sits inside this square.
+ */
+export function centreSquare(videoWidth: number, videoHeight: number) {
+  const side = Math.min(videoWidth, videoHeight);
+  return {
+    sx: Math.round((videoWidth - side) / 2),
+    sy: Math.round((videoHeight - side) / 2),
+    side,
+  };
+}
+
+/** Draw the centre square of the current video frame, un-mirrored, onto a work-sized canvas. */
 export function captureFrame(video: HTMLVideoElement): HTMLCanvasElement {
   const { videoWidth, videoHeight } = video;
   if (!videoWidth || !videoHeight) throw new Error("The camera isn't ready yet");
-  const scale = Math.min(1, CLOTHESLINE_CONFIG.workSize / Math.max(videoWidth, videoHeight));
+  const { sx, sy, side } = centreSquare(videoWidth, videoHeight);
+  const size = Math.round(Math.min(side, CLOTHESLINE_CONFIG.workSize));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(videoWidth * scale);
-  canvas.height = Math.round(videoHeight * scale);
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Could not read the camera frame");
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(video, sx, sy, side, side, 0, 0, size, size);
   return canvas;
 }
 
@@ -104,6 +123,43 @@ export function resizeCategories(
 }
 
 /**
+ * Let the browser paint before the next heavy step, so the booth's spinner
+ * and frozen frame show up instead of the page hanging mid-countdown.
+ */
+export const nextPaint = (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+
+/** Per-pixel categories at frame size from a segmentation result. */
+function readCategories(
+  segmentation: ImageSegmenterResult,
+  width: number,
+  height: number,
+): Uint8Array {
+  const confidences = segmentation.confidenceMasks;
+  if (confidences?.length) {
+    const { width: mw, height: mh } = confidences[0];
+    return categoriesFromConfidences(
+      confidences.map((mask) => mask.getAsFloat32Array()),
+      mw,
+      mh,
+      width,
+      height,
+    );
+  }
+  const categoryMask = segmentation.categoryMask;
+  if (!categoryMask) throw new Error("The clothes model returned no mask");
+  return resizeCategories(
+    categoryMask.getAsUint8Array(),
+    categoryMask.width,
+    categoryMask.height,
+    width,
+    height,
+  );
+}
+
+/**
  * Find the clothes in a captured frame. The frame canvas is wiped before this
  * returns, whatever happens.
  */
@@ -112,26 +168,36 @@ export async function segmentClothes(frame: HTMLCanvasElement): Promise<SegmentR
     const [segmenter, pose] = await Promise.all([getSegmenter(), getPose()]);
     const { width, height } = frame;
 
+    // Each model call blocks the main thread, so give the page a frame in
+    // between to keep the booth's spinner moving.
+    await nextPaint();
     const segmentation = segmenter.segment(frame);
-    const categoryMask = segmentation.categoryMask;
-    if (!categoryMask) {
+    let categories: Uint8Array;
+    try {
+      categories = readCategories(segmentation, width, height);
+    } finally {
       segmentation.close();
-      throw new Error("The clothes model returned no mask");
     }
-    const categories = resizeCategories(
-      categoryMask.getAsUint8Array(),
-      categoryMask.width,
-      categoryMask.height,
-      width,
-      height,
-    );
-    segmentation.close();
 
+    await nextPaint();
     const poseResult = pose.detect(frame);
-    const { neckY, splitY } = poseCutLines(poseResult.landmarks[0], width, height);
+    const { neckY, splitY, splitBand } = poseCutLines(poseResult.landmarks[0], width, height);
     poseResult.close();
 
-    const { top, bottom, reason } = extractGarments({ categories, width, height, neckY, splitY });
+    await nextPaint();
+    const frameCtx = frame.getContext("2d", { willReadFrequently: true });
+    if (!frameCtx) throw new Error("Could not read the photo");
+    const rgba = frameCtx.getImageData(0, 0, width, height).data;
+    const { top, bottom, reason } = extractGarments({
+      categories,
+      width,
+      height,
+      neckY,
+      splitY,
+      splitBand,
+      rgba,
+    });
+    rgba.fill(0);
 
     const garments: CapturedGarment[] = [];
     const pieces: [GarmentKind, GarmentMask | null][] = [
@@ -140,6 +206,7 @@ export async function segmentClothes(frame: HTMLCanvasElement): Promise<SegmentR
     ];
     for (const [kind, piece] of pieces) {
       if (!piece) continue;
+      await nextPaint();
       const cutout = await cutOutGarment(frame, piece);
       garments.push({ kind, ...cutout, previewUrl: URL.createObjectURL(cutout.blob) });
     }
