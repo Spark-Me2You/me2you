@@ -5,6 +5,7 @@ import { userRegistrationAuthService } from '@/core/supabase/userRegistrationAut
 import { silenceConsole } from '@/test/console'
 import { resetSupabaseMock, supabaseMock } from '@/test/supabaseMock'
 import { faceCropService } from '../services/faceCropService'
+import { bountyService } from '@/features/games/bounty/services/bountyService'
 import { registrationService } from '../services/registrationService'
 import { useRegistration } from './useRegistration'
 
@@ -25,10 +26,12 @@ vi.mock('../services/registrationService', () => ({
   registrationService: { uploadGesturePhoto: vi.fn(), uploadCroppedPhotoWithLandmarks: vi.fn() },
 }))
 vi.mock('../services/faceCropService', () => ({ faceCropService: { cropFace: vi.fn() } }))
+vi.mock('@/features/games/bounty/services/bountyService', () => ({ bountyService: { setOptIn: vi.fn() } }))
 
 const regAuth = vi.mocked(userRegistrationAuthService)
 const regService = vi.mocked(registrationService)
 const faceCrop = vi.mocked(faceCropService)
+const bounty = vi.mocked(bountyService)
 
 const signUpUser = vi.fn()
 const signInUser = vi.fn()
@@ -45,7 +48,7 @@ describe('useRegistration', () => {
     silenceConsole()
     vi.mocked(useAuth).mockReturnValue({ signUpUser, signInUser, setUserProfile } as never)
     for (const fn of [signUpUser, signInUser, setUserProfile]) fn.mockReset()
-    for (const fn of [...Object.values(regAuth), ...Object.values(regService), faceCrop.cropFace]) {
+    for (const fn of [...Object.values(regAuth), ...Object.values(regService), faceCrop.cropFace, bounty.setOptIn]) {
       vi.mocked(fn).mockReset()
     }
     supabaseMock.auth.getUser.mockResolvedValue({ data: { user } })
@@ -62,6 +65,8 @@ describe('useRegistration', () => {
       expect(result.current.currentStep).toBe('profile')
       act(() => result.current.nextStep())
       act(() => result.current.nextStep())
+      act(() => result.current.nextStep())
+      expect(result.current.currentStep).toBe('bounty')
       act(() => result.current.nextStep())
       expect(result.current).toMatchObject({ currentStep: 'success', isLastStep: true })
 
@@ -290,20 +295,23 @@ describe('useRegistration', () => {
 
     it('uploads the cropped photo with landmarks when joining the network', async () => {
       const { result } = await atBobblehead()
+      act(() => result.current.goToStep('bobblehead'))
       let ok = false
       await act(async () => { ok = await result.current.handleBobbleheadSubmit(true) })
 
       expect(ok).toBe(true)
       expect(regService.uploadCroppedPhotoWithLandmarks).toHaveBeenCalledWith(expect.any(Blob), 'u1', 'org-1', { a: 1 })
-      expect(result.current.registrationComplete).toBe(true)
+      expect(result.current.currentStep).toBe('bounty')
+      expect(result.current.registrationComplete).toBe(false)
     })
 
-    it('skips the upload but still completes when declining', async () => {
+    it('skips the upload but still moves on to the bounty step when declining', async () => {
       const { result } = await atBobblehead()
+      act(() => result.current.goToStep('bobblehead'))
       await act(async () => { await result.current.handleBobbleheadSubmit(false) })
 
       expect(regService.uploadCroppedPhotoWithLandmarks).not.toHaveBeenCalled()
-      expect(result.current.registrationComplete).toBe(true)
+      expect(result.current.currentStep).toBe('bounty')
     })
 
     it('reports an upload failure and does not complete', async () => {
@@ -314,6 +322,38 @@ describe('useRegistration', () => {
 
       expect(ok).toBe(false)
       expect(result.current.error).toBe('storage down')
+      expect(result.current.registrationComplete).toBe(false)
+    })
+  })
+
+  describe('handleBountySubmit', () => {
+    it('opts in and completes on yes', async () => {
+      bounty.setOptIn.mockResolvedValue(undefined)
+      const { result } = setup()
+      let ok = false
+      await act(async () => { ok = await result.current.handleBountySubmit(true) })
+
+      expect(ok).toBe(true)
+      expect(bounty.setOptIn).toHaveBeenCalledWith(true)
+      expect(result.current.registrationComplete).toBe(true)
+    })
+
+    it('completes without a write on no thanks (everyone starts opted out)', async () => {
+      const { result } = setup()
+      await act(async () => { await result.current.handleBountySubmit(false) })
+
+      expect(bounty.setOptIn).not.toHaveBeenCalled()
+      expect(result.current.registrationComplete).toBe(true)
+    })
+
+    it('shows an error and does not complete when saving fails', async () => {
+      bounty.setOptIn.mockRejectedValue(new Error('down'))
+      const { result } = setup()
+      let ok = true
+      await act(async () => { ok = await result.current.handleBountySubmit(true) })
+
+      expect(ok).toBe(false)
+      expect(result.current.error).toMatch(/edit profile/)
       expect(result.current.registrationComplete).toBe(false)
     })
   })

@@ -14,6 +14,8 @@ import {
   UserGameScoresPage,
   UserGamesPage,
   UserCandyPage,
+  UserBountiesPage,
+  BountyCatchPage,
   CustomizeAvatarView,
 } from "@/features/user";
 import { ClaimPage, ClaimSuccessPage, ClaimErrorPage } from "@/features/claim";
@@ -68,7 +70,7 @@ function App() {
           }
         />
 
-        {/* User-only route: Games home (scores, candy) */}
+        {/* User-only route: Games home (scores, candy, bounties) */}
         <Route
           path="/user/games"
           element={
@@ -93,6 +95,25 @@ function App() {
           element={
             <UserProtectedRoute>
               <UserCandyPage />
+            </UserProtectedRoute>
+          }
+        />
+        {/* User-only route: Bounty game hunts, catches and log */}
+        <Route
+          path="/user/bounties"
+          element={
+            <UserProtectedRoute>
+              <UserBountiesPage />
+            </UserProtectedRoute>
+          }
+        />
+        {/* User-only route: a bounty's target scanned the hunter's catch code
+            (UserProtectedRoute sends signed-out phones to sign in and back) */}
+        <Route
+          path="/user/bounties/catch/:bountyId"
+          element={
+            <UserProtectedRoute>
+              <BountyCatchPage />
             </UserProtectedRoute>
           }
         />

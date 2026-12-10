@@ -42,7 +42,7 @@ const IMGS = [
 ];
 
 const GAME_BUTTON =
-  "relative m-0 box-border flex size-full min-h-[60vh] cursor-pointer flex-col items-center justify-center gap-5 overflow-hidden border border-solid text-left [font:inherit] text-[color:inherit] transition-all duration-300 ease-[ease] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-solid focus-visible:outline-[rgba(255,255,255,0.8)] max-[900px]:min-h-0";
+  "relative m-0 box-border flex size-full min-h-0 cursor-pointer flex-col items-center justify-center gap-[clamp(8px,1.6vh,20px)] overflow-hidden border border-solid text-left [font:inherit] text-[color:inherit] transition-all duration-300 ease-[ease] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-solid focus-visible:outline-[rgba(255,255,255,0.8)]";
 const GAME_BUTTON_GLASS =
   "rounded-[46px] border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.13)] px-10 py-8 backdrop-blur-[10px] [box-shadow:0px_4px_4px_0px_rgba(0,0,0,0.25),inset_0px_0px_4px_0px_rgba(0,0,0,0.25),inset_1px_1px_49.9px_14px_rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.2)] hover:[transform:translateY(-8px)] hover:[box-shadow:0px_12px_40px_rgba(0,0,0,0.3),inset_0px_0px_4px_0px_rgba(0,0,0,0.25),inset_1px_1px_49.9px_14px_rgba(255,255,255,0.25)] active:[transform:translateY(-4px)] max-[900px]:px-7 max-[900px]:py-6";
 const GAME_BUTTON_DRAWIT =
@@ -52,6 +52,9 @@ const GAME_BUTTON_GUMBALL = GAME_BUTTON_GLASS.replace(
   "bg-[rgba(255,255,255,0.13)]",
   "bg-[rgba(228,5,172,0.22)]",
 ).replace("hover:bg-[rgba(255,255,255,0.2)]", "hover:bg-[rgba(228,5,172,0.32)]");
+// Bounty: a parchment wanted poster.
+const GAME_BUTTON_BOUNTY =
+  "rounded-[18px] border-[6px] border-solid border-wanted-ink bg-parchment px-10 py-8 shadow-[0_10px_0_rgba(0,0,0,0.35)] bg-[image:radial-gradient(ellipse_at_center,transparent_55%,var(--color-parchment-dark)_100%)] hover:[transform:translateY(-8px)] active:[transform:translateY(-4px)] max-[900px]:px-7 max-[900px]:py-6";
 const GUMBALL_IMG = "box-border border-[5px] border-solid border-white";
 const GUMBALL_COLORS = ["bg-[#e405ac]", "bg-[#58e7f7]", "bg-[rgba(228,72,5,0.93)]", "bg-[rgba(113,5,228,0.93)]"];
 
@@ -59,27 +62,38 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
   const { transitionTo } = useAppState();
 
   return (
-    <div className="relative box-border flex h-screen w-full flex-col items-center justify-start overflow-hidden bg-[linear-gradient(180deg,#58e7f7_0%,#fefffb_100%)] px-10 pt-[3vh] pb-20 max-[900px]:px-5">
+    <div className="relative box-border flex h-screen w-full flex-col items-center justify-start overflow-hidden bg-[linear-gradient(180deg,#58e7f7_0%,#fefffb_100%)] px-10 pt-[3vh] pb-[4vh] max-[900px]:px-5">
       {/* Background overlay for gradient effect */}
       <div className="pointer-events-none absolute top-0 left-0 z-0 h-full w-full bg-[linear-gradient(180deg,rgba(20,5,228,0.93)_0%,#fefffb_100%)]" />
 
       {/* Title with Pixelify Sans */}
       <h1 className="relative z-10 m-0 font-pixelify text-[clamp(80px,12vw,150px)] leading-none font-normal tracking-[9px] text-white [text-shadow:0px_8px_4px_rgba(0,0,0,0.31),0px_4px_0px_rgba(211,228,5,0.68),2px_0px_0px_#e405ac] [transform:translateY(-2vh)_rotate(3.41deg)] max-[900px]:[transform:translateY(-3vh)_rotate(3.41deg)]">games</h1>
 
-      {/* Games container - vertical stack */}
-      <div className="relative z-10 mt-[2vh] mb-0 grid w-[min(92vw,1400px)] max-w-[calc(100vw-80px)] flex-[1_1_auto] grid-cols-[repeat(auto-fit,minmax(360px,1fr))] content-stretch gap-8 max-[900px]:w-[min(92vw,720px)] max-[900px]:max-w-[calc(100vw-40px)] max-[900px]:grid-cols-[1fr] max-[900px]:auto-rows-[1fr] max-[900px]:gap-5">
+      {/* Games: a 2x2 grid that exactly fills the space under the title, so all four fit without scrolling */}
+      <div className="relative z-10 mt-[2vh] grid min-h-0 w-[min(92vw,1400px)] max-w-[calc(100vw-80px)] flex-1 grid-cols-2 grid-rows-2 gap-[clamp(16px,2.6vh,32px)]">
         {GAMES_REGISTRY.map((game) => {
           const isDrawIt = game.id === "drawit";
           const isGumball = game.id === "gumballslice";
+          const isBounty = game.id === "bounty";
+          const buttonStyle = isDrawIt
+            ? GAME_BUTTON_DRAWIT
+            : isGumball
+              ? GAME_BUTTON_GUMBALL
+              : isBounty
+                ? GAME_BUTTON_BOUNTY
+                : GAME_BUTTON_GLASS;
           return (
             <button
               key={game.id}
               data-game-id={game.id}
-              className={`${GAME_BUTTON} ${isDrawIt ? GAME_BUTTON_DRAWIT : isGumball ? GAME_BUTTON_GUMBALL : GAME_BUTTON_GLASS}`}
+              className={`${GAME_BUTTON} ${buttonStyle}`}
               style={isDrawIt ? ({ "--paintbrush": `url(${paintbrush})` } as React.CSSProperties) : undefined}
               onClick={() => onSelectGame(game.id)}
             >
-              {!isDrawIt && (
+              {isBounty && (
+                <span className="relative z-10 font-western text-[clamp(32px,5vh,60px)] leading-none tracking-[0.08em] text-wanted-red">WANTED</span>
+              )}
+              {!isDrawIt && !isBounty && (
                 <>
                   {/* Decorative green bars */}
                   {!isGumball && BARS.map((pos) => <div key={pos} className={`${BAR} ${pos}`} />)}
@@ -96,15 +110,19 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame }) => {
 
               {/* Game content */}
               <h2
-                className={`relative z-10 m-0 font-jersey text-center text-[clamp(60px,6vw,100px)] leading-none font-normal tracking-[12px] ${
-                  isDrawIt ? "text-[#111] [text-shadow:4px_4px_0_rgba(0,0,0,0.15)]" : "text-white [text-shadow:0px_4px_16px_rgba(0,0,0,0.4)]"
+                className={`relative z-10 m-0 font-jersey text-center text-[clamp(44px,7.5vh,96px)] leading-none font-normal tracking-[12px] ${
+                  isDrawIt
+                    ? "text-[#111] [text-shadow:4px_4px_0_rgba(0,0,0,0.15)]"
+                    : isBounty
+                      ? "text-wanted-ink"
+                      : "text-white [text-shadow:0px_4px_16px_rgba(0,0,0,0.4)]"
                 }`}
               >
                 {game.name}
               </h2>
               <p
-                className={`relative z-10 m-0 font-jersey text-[clamp(24px,3vw,36px)] leading-none font-normal tracking-[6px] ${
-                  isDrawIt ? "text-[#333]" : "text-white [text-shadow:0px_2px_8px_rgba(0,0,0,0.3)]"
+                className={`relative z-10 m-0 text-center font-jersey text-[clamp(20px,3vh,34px)] leading-none font-normal tracking-[6px] ${
+                  isDrawIt ? "text-[#333]" : isBounty ? "text-wanted-ink" : "text-white [text-shadow:0px_2px_8px_rgba(0,0,0,0.3)]"
                 }`}
               >
                 {game.description}

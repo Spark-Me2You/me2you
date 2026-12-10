@@ -119,6 +119,15 @@ serve(async (req) => {
       );
     }
 
+    // Bounties are created in accept-bounty (self-target and duplicate checks);
+    // claiming them here would use up the QR without creating the bounty.
+    if (token.payload?.type === 'bounty') {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Bounties must be accepted through accept-bounty' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (token.status !== 'pending') {
       return new Response(
         JSON.stringify({ success: false, error: 'Token has already been claimed or expired' }),

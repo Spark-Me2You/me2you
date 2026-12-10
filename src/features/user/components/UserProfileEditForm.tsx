@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import logo from '@/assets/me2you.png';
 import type {
   AccessorySettings,
@@ -7,7 +7,9 @@ import type {
   UpdateProfileInput,
 } from '@/features/profile-editor/types/profileTypes';
 import { DEFAULT_ACCESSORY_SETTINGS } from '@/features/profile-editor/types/profileTypes';
+import { bountyService } from '@/features/games/bounty/services/bountyService';
 import { UserMiiPixiPreview } from './UserMiiPixiPreview';
+import { BountyOptInSwitch } from './BountyOptInSwitch';
 
 const FIELD = 'flex flex-col gap-[6px]';
 const LABEL = 'font-jersey text-[20px] tracking-[1px] text-[#333] lowercase';
@@ -69,6 +71,24 @@ export const UserProfileEditForm: React.FC<UserProfileEditFormProps> = ({
     initialDraft?.interests ?? (initialData.profile.interests?.join(', ') || '')
   );
   const [localError, setLocalError] = useState<string | null>(null);
+  // Bounty opt-in: null until loaded (or if it couldn't load, so save leaves it alone).
+  const [savedOptIn, setSavedOptIn] = useState<boolean | null>(null);
+  const [bountyOptIn, setBountyOptIn] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    bountyService.getMyStats().then(
+      (stats) => {
+        if (cancelled) return;
+        setSavedOptIn(stats.optIn);
+        setBountyOptIn(stats.optIn);
+      },
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const validate = (): boolean => {
     setLocalError(null);
@@ -103,6 +123,16 @@ export const UserProfileEditForm: React.FC<UserProfileEditFormProps> = ({
             .filter(Boolean)
         : null,
     };
+
+    if (savedOptIn !== null && bountyOptIn !== savedOptIn) {
+      try {
+        await bountyService.setOptIn(bountyOptIn);
+        setSavedOptIn(bountyOptIn);
+      } catch {
+        setLocalError('could not save your bounty setting. try again.');
+        return;
+      }
+    }
 
     await onSave(updates);
   };
@@ -262,6 +292,12 @@ export const UserProfileEditForm: React.FC<UserProfileEditFormProps> = ({
               />
               <span className={`${HINT} text-ink-muted italic`}>separate with commas</span>
             </div>
+
+            <BountyOptInSwitch
+              checked={bountyOptIn}
+              onChange={setBountyOptIn}
+              disabled={isSubmitting || savedOptIn === null}
+            />
 
             <div className="mt-5 flex gap-[10px]">
               <button

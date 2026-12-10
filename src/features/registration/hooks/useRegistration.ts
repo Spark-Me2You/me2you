@@ -14,11 +14,12 @@ import {
 } from "../services/registrationService";
 import { useRegistrationContext } from "../context/RegistrationContext";
 import { faceCropService, type CropMetadata } from "../services/faceCropService";
+import { bountyService } from "@/features/games/bounty/services/bountyService";
 
 /**
  * Registration steps
  */
-export type RegistrationStep = "signup" | "profile" | "photo" | "bobblehead" | "success";
+export type RegistrationStep = "signup" | "profile" | "photo" | "bobblehead" | "bounty" | "success";
 
 /**
  * Registration state
@@ -63,6 +64,7 @@ export interface UseRegistrationReturn {
   handleProfileSubmit: () => Promise<boolean>;
   handlePhotoSubmit: (photo: Blob | null, category: string) => Promise<boolean>;
   handleBobbleheadSubmit: (joinNetwork: boolean) => Promise<boolean>;
+  handleBountySubmit: (optIn: boolean) => Promise<boolean>;
 }
 
 const STEP_ORDER: RegistrationStep[] = [
@@ -70,6 +72,7 @@ const STEP_ORDER: RegistrationStep[] = [
   "profile",
   "photo",
   "bobblehead",
+  "bounty",
   "success",
 ];
 
@@ -387,13 +390,8 @@ export const useRegistration = (): UseRegistrationReturn => {
           console.log('[useRegistration] User declined network join, skipping cropped photo upload');
         }
 
-        // Registration complete - keep user signed in and signal redirect
-        setState((prev) => ({
-          ...prev,
-          isSubmitting: false,
-          registrationComplete: true,
-        }));
-
+        setState((prev) => ({ ...prev, isSubmitting: false }));
+        nextStep(); // → bounty
         return true;
       } catch (error) {
         const message =
@@ -402,8 +400,32 @@ export const useRegistration = (): UseRegistrationReturn => {
         return false;
       }
     },
-    [state.croppedPhoto, state.cropMetadata, org_id],
+    [state.croppedPhoto, state.cropMetadata, org_id, nextStep],
   );
+
+  // Last step: opt in to being a Bounty target. Everyone starts opted out,
+  // so "no thanks" needs no write.
+  const handleBountySubmit = useCallback(async (optIn: boolean): Promise<boolean> => {
+    setState((prev) => ({ ...prev, isSubmitting: true, error: null }));
+    try {
+      if (optIn) await bountyService.setOptIn(true);
+
+      // Registration complete - keep user signed in and signal redirect
+      setState((prev) => ({
+        ...prev,
+        isSubmitting: false,
+        registrationComplete: true,
+      }));
+      return true;
+    } catch {
+      setState((prev) => ({
+        ...prev,
+        isSubmitting: false,
+        error: "Couldn't save that. Try again, or pick no thanks and turn it on later in edit profile.",
+      }));
+      return false;
+    }
+  }, []);
 
   return {
     // State
@@ -431,5 +453,6 @@ export const useRegistration = (): UseRegistrationReturn => {
     handleProfileSubmit,
     handlePhotoSubmit,
     handleBobbleheadSubmit,
+    handleBountySubmit,
   };
 };

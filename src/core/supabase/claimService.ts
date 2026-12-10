@@ -133,6 +133,31 @@ export const claimService = {
     };
   },
 
+  // Same result shape as executeClaim; payload.data carries bounty_id,
+  // target_name and question_text.
+  acceptBounty: async (tokenId: string): Promise<ClaimResult> => {
+    const { data, error } = await supabase.functions.invoke<ExecuteClaimResponse>(
+      'accept-bounty',
+      { body: { token_id: tokenId } }
+    );
+
+    if (error) {
+      console.error('[claimService] accept-bounty error:', error);
+      throw new Error(await functionErrorMessage(error, 'Failed to accept bounty'));
+    }
+
+    if (!data?.success || !data.token_id || !data.payload) {
+      console.error('[claimService] accept-bounty returned error:', data?.error);
+      throw new Error(data?.error || 'Failed to accept bounty');
+    }
+
+    return {
+      success: true,
+      token_id: data.token_id,
+      payload: data.payload,
+    };
+  },
+
   executeDrawingClaim: async (tokenId: string): Promise<DrawingClaimResult> => {
     const { data, error } = await supabase.functions.invoke<ClaimDrawingResponse>(
       'claim-drawing',

@@ -86,6 +86,28 @@ describe('useClaimScanner', () => {
     expect(scanner.running).toBe(true)
   })
 
+  it('hands a bounty catch code to onCatchScan, not onScan', async () => {
+    const onCatchScan = vi.fn()
+    const { result } = renderHook(() => useClaimScanner({ elementId: 'qr', onScan, onCatchScan }))
+    await act(async () => { await result.current.start() })
+
+    await decode(`https://example.com/user/bounties/catch/${TOKEN}`)
+
+    expect(onCatchScan).toHaveBeenCalledWith(TOKEN)
+    expect(onScan).not.toHaveBeenCalled()
+    expect(scanner.running).toBe(false)
+  })
+
+  it('ignores catch codes when no onCatchScan is given', async () => {
+    const { result } = setup()
+    await act(async () => { await result.current.start() })
+
+    await decode(`https://example.com/user/bounties/catch/${TOKEN}`)
+
+    expect(onScan).not.toHaveBeenCalled()
+    expect(scanner.running).toBe(true)
+  })
+
   it('stop tolerates an already-stopped scanner', async () => {
     const { result } = setup()
     await act(async () => { await result.current.start() })

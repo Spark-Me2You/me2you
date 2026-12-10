@@ -61,6 +61,10 @@ write a hex or `rgba()` in a component for a color that has a token.
 | `ink-soft` | `#1a1a1a` | Long-form text, tooltips |
 | `ink-muted` | `#666666` | Loading and empty-state text |
 | `green` | `#22c55e` | Progress/success |
+| `parchment` / `parchment-dark` | `#f3e2b8` / `#d9bf86` | Bounty only: wanted-poster paper and its aged edges |
+| `wanted-ink` | `#3b2412` | Bounty only: poster text, frames, borders |
+| `wanted-red` | `#a3261a` | Bounty only: the WANTED stamp, accept buttons, the "my bounties" button |
+| `desert` | `#c8743a` | Bounty only: the kiosk sunset background |
 
 ### Roles
 
@@ -107,6 +111,8 @@ White text on `orange`, `purple`, `blue`, `magenta` and `red` is fine at kiosk s
 Exceptions that are allowed but should not spread:
 
 - `font-pixelify` (Pixelify Sans): games only (the `games` title).
+- `font-western` (Rye): Bounty only, for the word WANTED and the big kiosk titles. Body copy on
+  the poster stays Jersey/Averia.
 - `font-jersey-arial`: mobile user pages (Jersey with an Arial fallback).
 - `font-handwritten` (Caveat): one label on the admin org selector.
 
@@ -233,6 +239,8 @@ Defined as `--animate-*` in `theme.css`. Keep motion short and springy:
 | `animate-return-wipe-in`, `animate-return-wipe-out` | A `bg-page-gradient` panel (the Home background) wiping left → right over the screen, then off it, when the kiosk times out back to Home |
 | `animate-completion-flash` | Discovery hold-timer complete |
 | `animate-timer-pulse`, `animate-timer-flash` | Game countdowns |
+| `animate-poster-slam` | Bounty: the wanted poster drops in big and lands tilted −2° (the tilt is in the keyframe; no rotate utility on the same element) |
+| `animate-reel-glow` | Bounty: pulsing red ring on the face the spin reel lands on |
 
 Hover states are a small scale (`1.06`) plus the `-dark` shade; pressed is `scale(0.96)`. The CV
 cursor fires synthetic mouse events, so hover feedback driven by React state (see
