@@ -40,6 +40,7 @@ export const DrawingCanvas: React.FC<Props> = ({ word, onSubmit, onQuit }) => {
     brushSize,
     enabled: true,
   });
+  const { pushSnapshot } = controller;
 
   // Paint white background on mount so flood-fill has a real canvas to work on,
   // and capture that as the initial undo baseline.
@@ -50,9 +51,8 @@ export const DrawingCanvas: React.FC<Props> = ({ word, onSubmit, onQuit }) => {
     if (!ctx) return;
     ctx.fillStyle = CANVAS_BG;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    controller.pushSnapshot();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    pushSnapshot();
+  }, [pushSnapshot]);
 
   const handleSubmit = () => {
     const url = controller.toDataURL();
