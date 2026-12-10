@@ -18,6 +18,13 @@ vi.mock('@/features/profile-editor/services/accessoryService', () => ({
 vi.mock('./UserMiiPixiPreview', () => ({ UserMiiPixiPreview: () => null }))
 vi.mock('./UserPhotoCaptureModal', () => ({ UserPhotoCaptureModal: () => null }))
 vi.mock('@/features/claim', () => ({ ClaimScanner: () => null }))
+// The edit form loads the bounty opt-in setting.
+vi.mock('@/features/games/bounty/services/bountyService', () => ({
+  bountyService: {
+    getMyStats: vi.fn(async () => ({ optIn: false, price: 50, timesCaught: 0, bucks: 0, goal: 2500, prize: null })),
+    setOptIn: vi.fn(async () => {}),
+  },
+}))
 
 function Customize() {
   const navigate = useNavigate()

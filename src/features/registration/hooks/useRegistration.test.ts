@@ -295,6 +295,7 @@ describe('useRegistration', () => {
 
     it('uploads the cropped photo with landmarks when joining the network', async () => {
       const { result } = await atBobblehead()
+      act(() => result.current.goToStep('bobblehead'))
       let ok = false
       await act(async () => { ok = await result.current.handleBobbleheadSubmit(true) })
 
@@ -306,6 +307,7 @@ describe('useRegistration', () => {
 
     it('skips the upload but still moves on to the bounty step when declining', async () => {
       const { result } = await atBobblehead()
+      act(() => result.current.goToStep('bobblehead'))
       await act(async () => { await result.current.handleBobbleheadSubmit(false) })
 
       expect(regService.uploadCroppedPhotoWithLandmarks).not.toHaveBeenCalled()
