@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/core/auth";
+import { ExitButton } from "@/shared/components";
 import { fetchOrgDrawings, type DrawingEntry } from "@/core/supabase/drawingsGallery";
 import { pageCount, pageSlice } from "./galleryPaging";
 
@@ -41,7 +42,8 @@ export const Gallery: React.FC<Props> = ({ onBack }) => {
 
   return (
     <div className="box-border h-screen w-full overflow-y-auto bg-[linear-gradient(180deg,#e6f2ff_0%,#c4dff5_100%)] p-10 font-jersey">
-      <div className="mb-6 flex items-center justify-between">
+      <ExitButton onClick={onBack} />
+      <div className="mb-6 flex min-h-[81px] items-center justify-between pl-[183px]">
         <h2 className="m-0 text-[52px] tracking-[6px] text-[#036]">Community Gallery</h2>
         <div className="flex items-center gap-4">
           {items && items.length > 0 && (
@@ -67,9 +69,6 @@ export const Gallery: React.FC<Props> = ({ onBack }) => {
               </button>
             </>
           )}
-          <button className={headerButton} onClick={onBack}>
-            Back
-          </button>
         </div>
       </div>
 

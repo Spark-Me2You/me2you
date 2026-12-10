@@ -189,7 +189,7 @@ Reuse these before building a new version:
 
 | Component | Path | Notes |
 |---|---|---|
-| `ExitButton` | `src/shared/components/ExitButton.tsx` | Red, sky border, top-left. `compact` for small screens |
+| `ExitButton` | `src/shared/components/ExitButton.tsx` | Red, sky border, top-left, labelled "exit". The only exit/back control on kiosk screens; no size or label variants |
 | `PinnedRegistrationQR` | `src/features/kiosk/components/` | Every kiosk screen shows one |
 | `RegistrationQRDisplay` | `src/features/kiosk/components/` | Bare QR; wrap it in a magenta glass frame |
 | `CameraPreview` | `src/features/kiosk/components/` | Mirrored live feed as a taped polaroid, bottom-left (Idle, Hub). Uses the shared camera stream |

@@ -8,7 +8,6 @@
 
 import React from "react";
 import { PinnedRegistrationQR } from "@/features/kiosk";
-import { ExitButton } from "@/shared/components";
 import candyMachineImg from "../../../../assets/candymachine.png";
 import { GUMBALL_SLICE_CONFIG as C } from "../config/gumballSliceConfig";
 import { ItemIcon } from "./ItemIcon";
@@ -19,13 +18,10 @@ const LABEL =
 
 interface Props {
   onReady: () => void;
-  onBack: () => void;
 }
 
-export const StartScreen: React.FC<Props> = ({ onReady, onBack }) => (
+export const StartScreen: React.FC<Props> = ({ onReady }) => (
   <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-[clamp(10px,2.5vh,28px)] px-6 py-[clamp(16px,4vh,48px)]">
-    <ExitButton onClick={onBack} label="back" />
-
     <div className="pointer-events-none absolute top-[145px] left-0 flex flex-col items-center gap-2 rounded-r-[18px] bg-magenta/93 px-4 py-[14px] shadow-glass-card">
       <p className="m-0 font-jersey text-[clamp(22px,3.4vh,34px)] leading-none tracking-[3px] text-white">win real candy!</p>
       <div className="rounded-[6px] bg-white p-[10px] shadow-[0_4px_10px_rgba(0,0,0,0.3)]">

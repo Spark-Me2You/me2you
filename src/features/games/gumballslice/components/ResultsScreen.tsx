@@ -22,16 +22,12 @@ const BUTTON =
 
 interface ActionsProps {
   onPlayAgain: () => void;
-  onMenu: () => void;
 }
 
-const Actions: React.FC<ActionsProps> = ({ onPlayAgain, onMenu }) => (
+const Actions: React.FC<ActionsProps> = ({ onPlayAgain }) => (
   <div className="flex gap-6">
     <button className={`${BUTTON} bg-white text-[#4e2c14]`} onClick={onPlayAgain}>
       play again
-    </button>
-    <button className={`${BUTTON} bg-transparent text-white`} onClick={onMenu}>
-      menu
     </button>
   </div>
 );
@@ -67,7 +63,6 @@ function outcomeText(result: RoundResult): string {
 export const ResultsScreen: React.FC<ResultsProps> = ({
   outcome: { result, claimPayload },
   onPlayAgain,
-  onMenu,
 }) => (
   <div className={OVERLAY}>
     <h1 className={TITLE}>{result.fullRound ? "time's up!" : "you're out!"}</h1>
@@ -93,14 +88,14 @@ export const ResultsScreen: React.FC<ResultsProps> = ({
       </div>
     </div>
 
-    <Actions onPlayAgain={onPlayAgain} onMenu={onMenu} />
+    <Actions onPlayAgain={onPlayAgain} />
   </div>
 );
 
-export const PlayerLostScreen: React.FC<ActionsProps> = ({ onPlayAgain, onMenu }) => (
+export const PlayerLostScreen: React.FC<ActionsProps> = ({ onPlayAgain }) => (
   <div className={OVERLAY}>
     <h1 className={TITLE}>we lost you!</h1>
     <p className="m-0 max-w-[1100px] text-center text-[clamp(30px,5vh,52px)] tracking-[3px]">no hand was seen for a few seconds, so this round doesn't count.</p>
-    <Actions onPlayAgain={onPlayAgain} onMenu={onMenu} />
+    <Actions onPlayAgain={onPlayAgain} />
   </div>
 );

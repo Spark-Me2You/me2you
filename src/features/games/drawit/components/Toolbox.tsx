@@ -31,7 +31,7 @@ export const Toolbox: React.FC<Props> = ({
   canUndo,
   canRedo,
 }) => (
-  <div className="fixed top-[calc(90px_+_var(--canvas-gap))] bottom-[calc(40px_+_var(--canvas-gap))] left-4 z-[10001] box-border flex w-[170px] flex-col gap-[10px] border-[3px] border-solid border-[#fff] border-r-[#404040] border-b-[#404040] bg-[#c0c0c0] px-[10px] py-3 font-jersey shadow-[3px_3px_0_#000] [--canvas-gap:calc((100vh_-_130px_-_var(--canvas-h))_/_2)] [--canvas-h:min(calc(100vh_-_130px),calc((100vw_-_440px)_*_10_/_16))]">
+  <div className="fixed top-[calc(110px_+_var(--canvas-gap))] bottom-[calc(40px_+_var(--canvas-gap))] left-4 z-[10001] box-border flex w-[170px] flex-col gap-[4px] border-[3px] border-solid border-[#fff] border-r-[#404040] border-b-[#404040] bg-[#c0c0c0] px-[10px] py-2 font-jersey shadow-[3px_3px_0_#000] [--canvas-gap:calc((100vh_-_150px_-_var(--canvas-h))_/_2)] [--canvas-h:min(calc(100vh_-_150px),calc((100vw_-_440px)_*_10_/_16))]">
     <div className="grid grid-cols-[48px_48px] justify-center gap-x-2 gap-y-[6px]">
       {PALETTE.map((hex) => (
         <button

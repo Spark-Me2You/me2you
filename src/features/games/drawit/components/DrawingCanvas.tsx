@@ -60,8 +60,8 @@ export const DrawingCanvas: React.FC<Props> = ({ word, onSubmit, onQuit }) => {
   };
 
   return (
-    <div className="absolute inset-0 box-border flex items-center justify-center pt-[90px] pr-[220px] pb-[40px] pl-[220px]">
-      <ExitButton onClick={() => setConfirmingQuit(true)} compact />
+    <div className="absolute inset-0 box-border flex items-center justify-center pt-[110px] pr-[220px] pb-[40px] pl-[220px]">
+      <ExitButton onClick={() => setConfirmingQuit(true)} />
       <div className="fixed top-5 left-1/2 z-[9999] -translate-x-1/2 rounded-[12px] bg-[rgba(0,0,0,0.6)] px-[30px] py-[10px] font-jersey text-[42px] tracking-[4px] text-white">Draw: {word}</div>
       <Timer onExpire={handleSubmit} />
 
