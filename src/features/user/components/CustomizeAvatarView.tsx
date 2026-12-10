@@ -213,8 +213,9 @@ export const CustomizeAvatarView: React.FC = () => {
       if (worn) {
         await clotheslineStore.setEquipped(user.id, userProfile.org_id, worn.id, worn.fit);
       }
-      // So the profile page shows the new accessory straight away.
+      // So the profile page shows the new accessory and outfit straight away.
       profileCache.setAccessorySettings(user.id, settings);
+      profileCache.setWornGarment(user.id, worn);
       navigate("/user/profile", { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "failed to save");

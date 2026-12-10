@@ -19,6 +19,8 @@ import labelBanner3 from "@/assets/label_banner3.svg";
 import { UserProfileEditForm } from "./UserProfileEditForm";
 import { UserPhotoCaptureModal } from "./UserPhotoCaptureModal";
 import { UserMiiPixiPreview } from "./UserMiiPixiPreview";
+import { clotheslineStore } from "@/features/clothesline/services/clotheslineStore";
+import type { WornGarment } from "@/features/clothesline/types";
 import { ClaimScanner } from "@/features/claim";
 
 const TAB =
@@ -43,6 +45,10 @@ export const UserProfileView: React.FC = () => {
   );
   const [accessorySettings, setAccessorySettings] = useState<AccessorySettings>(
     () => profileCache.getAccessorySettings(currentUserId) ?? DEFAULT_ACCESSORY_SETTINGS,
+  );
+  // The clothesline garment the mii wears, drawn on the "my mii" tab.
+  const [wornGarment, setWornGarment] = useState<WornGarment | null>(
+    () => profileCache.getWornGarment(currentUserId) ?? null,
   );
   const [isLoading, setIsLoading] = useState(() => profileCache.getProfile(currentUserId) === null);
   const [mode, setMode] = useState<"view" | "edit">("view");
@@ -144,17 +150,31 @@ export const UserProfileView: React.FC = () => {
     }
   }, [currentUserId]);
 
+  // Reads fail soft (empty result), so a missing garment never breaks the page.
+  const loadWornGarment = useCallback(async () => {
+    if (!currentUserId) {
+      setWornGarment(null);
+      return;
+    }
+    const equipped = await clotheslineStore.getEquipped([currentUserId]);
+    if (!mountedRef.current) return;
+    const garment = equipped[currentUserId] ?? null;
+    setWornGarment(garment);
+    profileCache.setWornGarment(currentUserId, garment);
+  }, [currentUserId]);
+
   useEffect(() => {
     mountedRef.current = true;
     // With a cached profile already on screen, refresh quietly.
     void loadCoreProfile({ setLoading: profileCache.getProfile(currentUserId) === null });
     void loadAccessorySettings();
+    void loadWornGarment();
 
     return () => {
       mountedRef.current = false;
       clearProfileLoadTimeout();
     };
-  }, [clearProfileLoadTimeout, loadCoreProfile, loadAccessorySettings, currentUserId]);
+  }, [clearProfileLoadTimeout, loadCoreProfile, loadAccessorySettings, loadWornGarment, currentUserId]);
 
   // Keep the cache in step with what this page shows (fetches and saves).
   useEffect(() => {
@@ -349,6 +369,7 @@ export const UserProfileView: React.FC = () => {
           gestureImageUrl={profileData.imageUrl}
           accessorySettings={accessorySettings}
           bobbleheadLandmarks={profileData.bobbleheadLandmarks}
+          wornGarment={wornGarment}
           onSave={handleSaveProfile}
           onCancel={() => {
             setMode("view");
@@ -449,6 +470,7 @@ export const UserProfileView: React.FC = () => {
                     bobbleheadUrl={profileData.bobbleheadUrl}
                     accessorySettings={accessorySettings}
                     landmarks={profileData.bobbleheadLandmarks}
+                    garment={wornGarment}
                   />
                 )}
               </div>

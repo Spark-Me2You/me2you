@@ -27,6 +27,7 @@ utils/lineLayout.ts             ← garment spots on the wall's ropes (pure, tes
 | Hub, main room | A short rope of recent garments in the top-right corner (decoration, not interactive), with the "clothesline" button (`bg-action-clothesline`) under it |
 | Clothesline screen | The full line, how-it-works note, "add my outfit". "network" goes back to the hub's main room |
 | Hub walkers | Each mii wears the garment its user equipped, where they placed it |
+| Phone, profile "my mii" tab | The mii in its worn garment (cached in `profileCache` alongside the prop) |
 | Phone, customize avatar | "my clothes": wear / take off any garment you claimed, delete anything; drag and size the worn one like a prop |
 
 ## Dragging garments on the line
@@ -141,7 +142,5 @@ user to `/user/customize`.
   stay. So do files whose row insert failed, and files of users who delete their account (the
   rows cascade, the files don't). A scheduled cleanup function should remove these.
 - **Realtime.** The line refreshes when this browser changes it, not when another kiosk does.
-- **Profile page.** The worn garment shows in the hub and on the customize page, not yet on
-  `/user/profile`.
 - **Tuning.** `MII_GARMENT_FIT`, the hub rope position and the hub's clothesline button were set
   without a kiosk to look at; check them on the real screen.
