@@ -2,9 +2,13 @@
 
 /**
  * Environment variable types
- * TODO: Define types for all VITE_* environment variables
  */
 interface ImportMetaEnv {
+  // Supabase
+  readonly VITE_SUPABASE_URL: string;
+  readonly VITE_SUPABASE_ANON_KEY: string;
+  readonly VITE_DEFAULT_ORG_ID?: string;
+
   // Application Settings
   readonly VITE_SESSION_TIMEOUT_MS: string;
   readonly VITE_GESTURE_COOLDOWN_MS: string;
