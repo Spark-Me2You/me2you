@@ -38,10 +38,9 @@ const revoke = (garments: CapturedGarment[]) =>
 interface ClotheslineViewProps {
   /** Leave the clothesline (back to the network). */
   onExit: () => void;
-  exitLabel?: string;
 }
 
-export function ClotheslineView({ onExit, exitLabel = "back" }: ClotheslineViewProps) {
+export function ClotheslineView({ onExit }: ClotheslineViewProps) {
   const { kioskOrgId } = useAuth();
   const { garments, isLoading } = useClotheslineGarments(kioskOrgId, CLOTHESLINE_CONFIG.lineLimit);
   const [stage, setStage] = useState<Stage>({ kind: "line" });
@@ -114,7 +113,7 @@ export function ClotheslineView({ onExit, exitLabel = "back" }: ClotheslineViewP
         style={{ "--stage-scale": stageScale } as CSSProperties}
       >
         <div className="absolute inset-0 bg-page-gradient" />
-        <ExitButton onClick={onExit} label={exitLabel} />
+        <ExitButton onClick={onExit} />
 
         {stage.kind === "line" && (
           <div className="absolute inset-0 flex flex-col items-center pt-8">

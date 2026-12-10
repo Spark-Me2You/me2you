@@ -79,7 +79,7 @@ export const HubView: React.FC = () => {
   const handleHome = () => transitionTo(AppState.IDLE);
 
   if (showClothesline) {
-    return <ClotheslineView onExit={() => setShowClothesline(false)} exitLabel="network" />;
+    return <ClotheslineView onExit={() => setShowClothesline(false)} />;
   }
 
   // Show profile detail if one is selected

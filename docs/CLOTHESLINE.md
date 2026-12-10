@@ -25,7 +25,7 @@ utils/lineLayout.ts             ← garment spots on the wall's ropes (pure, tes
 | Place | What |
 |---|---|
 | Hub, left meeting room (`CLOTHESLINE_ROOM`) | A short rope of recent garments in the top-right corner (decoration, not interactive), with the "clothesline" button (`bg-action-clothesline`) under it |
-| Clothesline screen | The full line, how-it-works note, "add my outfit". "network" goes back to the hub room it was opened from |
+| Clothesline screen | The full line, how-it-works note, "add my outfit". "exit" goes back to the hub room it was opened from |
 | Hub walkers | Each mii wears the garment its user equipped, where they placed it |
 | Phone, profile "my mii" tab | The mii in its worn garment (cached in `profileCache` alongside the prop) |
 | Phone, customize avatar | "my clothes": wear / take off any garment you claimed, delete anything; drag and size the worn one like a prop |
