@@ -25,6 +25,7 @@ import type {
 import { PlayerLostScreen, ResultsScreen } from "./ResultsScreen";
 import { SliceCountdown } from "./SliceCountdown";
 import { SliceHud } from "./SliceHud";
+import { ExitButton } from "@/shared/components";
 import { StartScreen } from "./StartScreen";
 
 /*
@@ -143,17 +144,20 @@ export const GumballSliceGame: React.FC<GameProps> = ({ onExit }) => {
     <div className={`fixed inset-0 overflow-hidden ${WOOD}`}>
       <div ref={containerRef} className="absolute inset-0" />
 
-      {screen === "START" && <StartScreen onReady={handleReady} onBack={onExit} />}
+      {screen === "START" && <StartScreen onReady={handleReady} />}
 
       {screen === "COUNTDOWN" && <SliceCountdown onDone={handleCountdownDone} />}
 
       {(screen === "PLAYING" || screen === "RESULTS") && <SliceHud hud={hud} />}
 
       {screen === "RESULTS" && outcome && (
-        <ResultsScreen outcome={outcome} onPlayAgain={handlePlayAgain} onMenu={onExit} />
+        <ResultsScreen outcome={outcome} onPlayAgain={handlePlayAgain} />
       )}
 
-      {screen === "LOST" && <PlayerLostScreen onPlayAgain={handlePlayAgain} onMenu={onExit} />}
+      {screen === "LOST" && <PlayerLostScreen onPlayAgain={handlePlayAgain} />}
+
+      {/* Not while slicing: the cursor is hidden and the score sits top-left. */}
+      {screen !== "COUNTDOWN" && screen !== "PLAYING" && <ExitButton onClick={onExit} />}
     </div>
   );
 };
