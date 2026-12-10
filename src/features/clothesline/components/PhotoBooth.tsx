@@ -9,7 +9,12 @@ import { useSharedCamera } from "@/core/cv/SharedCameraProvider";
 import { LoadingDots } from "@/shared/components";
 import { useKioskActivity } from "@/features/kiosk";
 import { CLOTHESLINE_CONFIG } from "../config/clotheslineConfig";
-import { captureFrame, segmentClothes, warmUpClothesSegmenter } from "../cv/clothesSegmenter";
+import {
+  captureFrame,
+  nextPaint,
+  segmentClothes,
+  warmUpClothesSegmenter,
+} from "../cv/clothesSegmenter";
 import type { RejectReason } from "../cv/garmentMask";
 import type { CapturedGarment } from "../types";
 import { NOTE, NOTE_TAPE, PILL, PILL_SMALL, STEP_BADGE, STEP_TEXT, SUBTITLE, TITLE, WELL } from "./styles";
@@ -64,28 +69,47 @@ export function PhotoBooth({ onCaptured, onCancel }: PhotoBoothProps) {
     };
   }, [stream]);
 
+  // Unfreeze the live view after a failed attempt.
+  const resumeVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (video?.paused) {
+      video.play().catch(() => {});
+    }
+  }, []);
+
   const capture = useCallback(async () => {
     const video = videoRef.current;
     if (!video) return;
-    setFlashKey((key) => key + 1);
-    setPhase({ kind: "processing" });
     try {
+      // Grab the frame, then freeze the view on it: cutting out clothes ties
+      // up the page for a moment, and a still photo reads as "got it" where
+      // a stuttering live feed reads as lag.
       const frame = captureFrame(video);
+      video.pause();
+      setFlashKey((key) => key + 1);
+      setPhase({ kind: "processing" });
+      // Paint the frozen frame and spinner before the heavy work starts.
+      await nextPaint();
       const { garments, reason } = await segmentClothes(frame);
       if (!mountedRef.current) {
         garments.forEach((garment) => URL.revokeObjectURL(garment.previewUrl));
         return;
       }
       markActivity();
-      if (garments.length) onCaptured(garments);
-      else setPhase({ kind: "failed", message: FAILURE_COPY[reason ?? "no-clothes"] });
+      if (garments.length) {
+        onCaptured(garments);
+      } else {
+        resumeVideo();
+        setPhase({ kind: "failed", message: FAILURE_COPY[reason ?? "no-clothes"] });
+      }
     } catch (error) {
       console.error("[clothesline] capture failed:", error);
       if (mountedRef.current) {
+        resumeVideo();
         setPhase({ kind: "failed", message: "something went wrong cutting out your clothes. try again!" });
       }
     }
-  }, [markActivity, onCaptured]);
+  }, [markActivity, onCaptured, resumeVideo]);
 
   // Countdown: one tick a second, then capture.
   useEffect(() => {
@@ -154,9 +178,19 @@ export function PhotoBooth({ onCaptured, onCancel }: PhotoBoothProps) {
           )}
 
           {phase.kind === "processing" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-scrim font-jersey text-display-lg tracking-brand text-white lowercase">
-              <span>cutting out your clothes</span>
-              <LoadingDots />
+            <div
+              role="status"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-scrim font-jersey text-display-lg tracking-brand text-white lowercase"
+            >
+              {/* A transform animation, so it keeps turning while the models
+                  hold up the main thread. */}
+              <div
+                className="size-28 animate-spin rounded-full border-[12px] border-white/30 border-t-white"
+                aria-hidden="true"
+              />
+              <span>
+                cutting out your clothes <LoadingDots />
+              </span>
             </div>
           )}
         </div>

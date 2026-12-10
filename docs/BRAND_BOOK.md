@@ -239,6 +239,7 @@ Defined as `--animate-*` in `theme.css`. Keep motion short and springy:
 | `animate-inactivity-swipe` | Idle-screen nudge: the faded otter hand swipes up-right three times (`InactivityHint`) |
 | `animate-garment-sway` | Garments swinging on the clothesline (`GarmentPeg`); animates `rotate`, so don't put a rotate utility on the same element. Stagger with an inline `animationDelay` |
 | `animate-shutter-flash` | White flash when the clothesline photo booth takes its picture |
+| `animate-spin` (Tailwind built-in) | Ring spinner for work that blocks the main thread, such as the photo booth cutting out clothes: a `transform` animation keeps turning when JS is busy, where `animate-dot-pulse` stalls. Build it as `rounded-full border-white/30 border-t-white` |
 | `animate-ozzy-peek` | Ozzy sliding in from the left edge (return-home warning, `ReturnHomeOverlay`) |
 | `animate-return-wipe-in`, `animate-return-wipe-out` | A `bg-page-gradient` panel (the Home background) wiping left → right over the screen, then off it, when the kiosk times out back to Home |
 | `animate-completion-flash` | Discovery hold-timer complete |
