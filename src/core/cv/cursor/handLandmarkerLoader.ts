@@ -17,7 +17,7 @@ export const createHandLandmarker = async (): Promise<HandLandmarker> => {
   const vision = await loadMediaPipeVision();
 
   const fileset = await vision.FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm",
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm",
   );
 
   handLandmarkerInstance = await vision.HandLandmarker.createFromOptions(fileset, {

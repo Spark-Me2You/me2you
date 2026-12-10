@@ -78,11 +78,11 @@ export const createGestureRecognizer = async (config: {
   /**
    * IMPORTANT: WASM version must match package.json version exactly
    * When upgrading @mediapipe/tasks-vision, update this URL version
-   * Current package version: 0.10.32
+   * Current package version: 0.10.34
    */
   const vision = await withTimeout(
     FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm",
     ),
     VISION_WASM_TIMEOUT_MS,
     "Load GestureRecognizer vision fileset",
@@ -122,11 +122,11 @@ export const createFaceDetector = async (config: {
   /**
    * IMPORTANT: WASM version must match package.json version exactly
    * When upgrading @mediapipe/tasks-vision, update this URL version
-   * Current package version: 0.10.32
+   * Current package version: 0.10.34
    */
   const vision = await withTimeout(
     FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm",
     ),
     VISION_WASM_TIMEOUT_MS,
     "Load FaceDetector vision fileset",
@@ -164,11 +164,11 @@ export const createImageSegmenter = async (config: {
   /**
    * IMPORTANT: WASM version must match package.json version exactly
    * When upgrading @mediapipe/tasks-vision, update this URL version
-   * Current package version: 0.10.32
+   * Current package version: 0.10.34
    */
   const vision = await withTimeout(
     FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm",
     ),
     VISION_WASM_TIMEOUT_MS,
     "Load ImageSegmenter vision fileset",
@@ -211,11 +211,11 @@ export const createFaceLandmarker = async (config: {
   /**
    * IMPORTANT: WASM version must match package.json version exactly
    * When upgrading @mediapipe/tasks-vision, update this URL version
-   * Current package version: 0.10.32
+   * Current package version: 0.10.34
    */
   const vision = await withTimeout(
     FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm",
     ),
     VISION_WASM_TIMEOUT_MS,
     "Load FaceLandmarker vision fileset",
@@ -261,11 +261,11 @@ export const createPoseLandmarker = async (config: {
   /**
    * IMPORTANT: WASM version must match package.json version exactly
    * When upgrading @mediapipe/tasks-vision, update this URL version
-   * Current package version: 0.10.32
+   * Current package version: 0.10.34
    */
   const vision = await withTimeout(
     FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm",
     ),
     VISION_WASM_TIMEOUT_MS,
     "Load PoseLandmarker vision fileset",

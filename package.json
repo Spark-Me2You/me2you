@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@jridgewell/resolve-uri": "^3.1.2",
-    "@mediapipe/tasks-vision": "^0.10.32",
+    "@mediapipe/tasks-vision": "0.10.34",
     "@supabase/supabase-js": "^2.103.0",
     "html5-qrcode": "^2.3.8",
     "pixi.js": "^8.17.1",
@@ -31,10 +31,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
-    "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
