@@ -22,6 +22,13 @@ export const BOUNTY_PRICE_LADDER = [50, 100, 250, 500, 1000, 2500] as const;
 /** The top of the ladder: the poster reads "most wanted". */
 export const MOST_WANTED_PRICE = BOUNTY_PRICE_LADDER[BOUNTY_PRICE_LADDER.length - 1];
 
+/**
+ * Bounty bucks needed to win a prize from Spark (once per person). The server
+ * is the source of truth: keep in sync with bounty_prize_goal() in
+ * supabase/migrations/035_bounty_rewards.sql.
+ */
+export const BOUNTY_PRIZE_GOAL = 2500;
+
 /** "$1,000" */
 export function formatBucks(amount: number): string {
   return `$${amount.toLocaleString("en-US")}`;

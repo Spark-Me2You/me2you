@@ -13,6 +13,11 @@
 --   aren't on the kiosk reel and QR codes already on screen can't be accepted
 --   for them; open hunts stay catchable (the target can just not scan).
 --
+-- * Reaching the prize goal in bounty bucks (once per person) issues a prize
+--   voucher through the candy voucher flow, so it shows up on the front desk
+--   sheet labelled "bounty prize". Bounty prizes don't count toward the daily
+--   candy cap.
+--
 -- Numbered 035 because 034 is taken on feature/clothesline.
 --
 -- The price is derived from paid catches in bounty, never stored on "user",
@@ -85,6 +90,97 @@ revoke all on function public.get_bounty_board() from public, anon;
 grant execute on function public.get_bounty_board() to authenticated;
 
 -- ------------------------------------------------------------
+-- Bounty prize: hit the goal in bounty bucks, win a prize from Spark
+-- ------------------------------------------------------------
+-- Reuses the candy voucher flow: the prize is a candy_voucher with
+-- game_id = 'bounty', so it gets a code on the phone and a row on the front
+-- desk sheet (candy_desk_vouchers labels it). One per person, ever: the
+-- voucher's unique round_id is 'bounty-prize:<user id>'. Issued
+-- automatically by catch_bounty the moment someone reaches the goal.
+
+-- Keep in sync with BOUNTY_PRIZE_GOAL in
+-- src/features/games/bounty/config/bountyConfig.ts.
+create or replace function public.bounty_prize_goal()
+returns integer
+language sql
+immutable
+as $$ select 2500 $$;
+
+create or replace function public.bounty_bucks(p_user_id uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(sum(reward / 2), 0)::integer from bounty
+  where reward is not null and (hunter_id = p_user_id or target_id = p_user_id);
+$$;
+
+revoke all on function public.bounty_bucks(uuid) from public, anon, authenticated;
+
+-- Returns the new voucher's code, or null if nothing was issued (not enough
+-- bucks yet, or the prize was already won).
+create or replace function public.issue_bounty_prize_if_earned(p_user_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_alphabet   constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; -- no 0/O, 1/I/L
+  v_round_id   text := 'bounty-prize:' || p_user_id::text;
+  v_org        uuid;
+  v_bucks      integer;
+  v_timezone   text;
+  v_code       text;
+  v_constraint text;
+begin
+  perform pg_advisory_xact_lock(hashtext('bounty_prize:' || p_user_id::text));
+
+  if exists (select 1 from candy_voucher where round_id = v_round_id) then
+    return null;
+  end if;
+
+  v_bucks := bounty_bucks(p_user_id);
+  if v_bucks < bounty_prize_goal() then
+    return null;
+  end if;
+
+  select org_id into v_org from "user" where id = p_user_id;
+  if v_org is null then
+    return null;
+  end if;
+  select timezone into v_timezone from reward_config where org_id = v_org;
+
+  -- Retry on the (rare) short-code collision; anything else is a real error.
+  loop
+    v_code := '';
+    for i in 1..4 loop
+      v_code := v_code || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::integer, 1);
+    end loop;
+
+    begin
+      insert into candy_voucher (org_id, owner_id, round_id, game_id, code, won_on, round)
+      values (v_org, p_user_id, v_round_id, 'bounty', v_code,
+              (now() at time zone coalesce(v_timezone, 'America/New_York'))::date,
+              jsonb_build_object('bucks', v_bucks, 'goal', bounty_prize_goal()));
+      exit;
+    exception when unique_violation then
+      get stacked diagnostics v_constraint = constraint_name;
+      if v_constraint <> 'candy_voucher_org_id_code_key' then
+        raise;
+      end if;
+    end;
+  end loop;
+
+  return v_code;
+end;
+$$;
+
+revoke all on function public.issue_bounty_prize_if_earned(uuid) from public, anon, authenticated;
+
+-- ------------------------------------------------------------
 -- my_bounty_stats: the phone's header (price, times caught, bucks)
 -- ------------------------------------------------------------
 
@@ -99,10 +195,12 @@ as $$
     'opt_in', coalesce((select bounty_opt_in from "user" where id = auth.uid()), false),
     'price', bounty_price(bounty_paid_catches(auth.uid())),
     'times_caught', (select count(*) from bounty where target_id = auth.uid() and status = 'caught'),
-    'bucks', coalesce((
-      select sum(reward / 2) from bounty
-      where reward is not null and (hunter_id = auth.uid() or target_id = auth.uid())
-    ), 0)
+    'bucks', bounty_bucks(auth.uid()),
+    'goal', bounty_prize_goal(),
+    'prize', (
+      select jsonb_build_object('code', code, 'status', status)
+      from candy_voucher where round_id = 'bounty-prize:' || auth.uid()::text
+    )
   );
 $$;
 
@@ -152,6 +250,174 @@ $$;
 
 revoke all on function public.my_open_bounty_payouts() from public, anon;
 grant execute on function public.my_open_bounty_payouts() to authenticated;
+
+-- ------------------------------------------------------------
+-- issue_candy_voucher: same as 025, except bounty prizes don't count
+-- toward the daily candy cap
+-- ------------------------------------------------------------
+
+create or replace function public.issue_candy_voucher(p_token_id uuid, p_user_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_alphabet   constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; -- no 0/O, 1/I/L
+  v_user_org   uuid;
+  v_token      claim_tokens%rowtype;
+  v_cfg        reward_config%rowtype;
+  v_data       jsonb;
+  v_round_id   text;
+  v_today      date;
+  v_won_today  integer;
+  v_code       text;
+  v_voucher    candy_voucher%rowtype;
+  v_constraint text;
+begin
+  -- Kiosks and admins have no "user" row, which rejects them.
+  select org_id into v_user_org from "user" where id = p_user_id;
+  if v_user_org is null then
+    return jsonb_build_object('status', 'error', 'http', 403, 'error', 'User not found or has no organization');
+  end if;
+
+  -- Lock the token so concurrent claims of the same QR serialize here.
+  select * into v_token from claim_tokens where id = p_token_id for update;
+  if not found then
+    return jsonb_build_object('status', 'error', 'http', 404, 'error', 'Token not found');
+  end if;
+  if v_token.status <> 'pending' then
+    return jsonb_build_object('status', 'error', 'http', 409, 'error', 'Token has already been claimed or expired');
+  end if;
+  if v_token.expires_at <= now() then
+    return jsonb_build_object('status', 'error', 'http', 410, 'error', 'Token has expired');
+  end if;
+  if v_token.org_id <> v_user_org then
+    return jsonb_build_object('status', 'error', 'http', 403, 'error', 'Token is not from your organization');
+  end if;
+  if v_token.payload->>'type' is distinct from 'candy_reward' then
+    return jsonb_build_object('status', 'error', 'http', 400, 'error', 'Not a candy reward token');
+  end if;
+
+  v_data := v_token.payload->'data';
+  v_round_id := v_data->>'round_id';
+  if v_round_id is null then
+    return jsonb_build_object('status', 'error', 'http', 400, 'error', 'Candy reward token has no round_id');
+  end if;
+  if exists (select 1 from candy_voucher where round_id = v_round_id) then
+    return jsonb_build_object('status', 'error', 'http', 409, 'error', 'This round was already claimed');
+  end if;
+
+  insert into reward_config (org_id) values (v_token.org_id) on conflict (org_id) do nothing;
+  select * into v_cfg from reward_config where org_id = v_token.org_id;
+
+  -- Re-check the win rule server-side; the kiosk isn't fully trusted.
+  if not coalesce((v_data->>'full_round')::boolean, false)
+     or coalesce((v_data->>'sliced_count')::integer, 0) < v_cfg.min_slices
+     or coalesce((v_data->>'broccoli_hits')::integer, 0) > v_cfg.max_broccoli_hits then
+    return jsonb_build_object('status', 'error', 'http', 422, 'error', 'This round does not qualify for candy');
+  end if;
+
+  -- From here the claim always goes through: the token is used up and the
+  -- round counts as a score on the player's profile, whether or not a
+  -- voucher is issued.
+  update claim_tokens set status = 'claimed', claimed_by = p_user_id where id = p_token_id;
+
+  insert into game_score (owner_id, org_id, game_id, score, metadata)
+  values (p_user_id, v_token.org_id, coalesce(v_data->>'game_id', 'gumballslice'),
+          coalesce((v_data->>'score')::integer, 0), v_data);
+
+  if not v_cfg.enabled then
+    return jsonb_build_object('status', 'disabled');
+  end if;
+
+  -- One player at a time, so two phones on one account can't both slip
+  -- under the daily cap.
+  perform pg_advisory_xact_lock(hashtext('candy_voucher:' || p_user_id::text));
+
+  v_today := (now() at time zone v_cfg.timezone)::date;
+  select count(*) into v_won_today
+  from candy_voucher
+  where owner_id = p_user_id and won_on = v_today and status <> 'void'
+    and game_id <> 'bounty'; -- bounty prizes don't use up the daily candy
+
+  if v_won_today >= v_cfg.daily_cap_per_user then
+    return jsonb_build_object(
+      'status', 'capped',
+      'resets_at', ((v_today + 1)::timestamp at time zone v_cfg.timezone)
+    );
+  end if;
+
+  -- Retry on the (rare) short-code collision; anything else is a real error.
+  loop
+    v_code := '';
+    for i in 1..4 loop
+      v_code := v_code || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::integer, 1);
+    end loop;
+
+    begin
+      insert into candy_voucher (org_id, owner_id, claim_token_id, round_id, game_id, code, won_on, round)
+      values (v_token.org_id, p_user_id, p_token_id, v_round_id,
+              coalesce(v_data->>'game_id', 'gumballslice'), v_code, v_today, v_data)
+      returning * into v_voucher;
+      exit;
+    exception when unique_violation then
+      get stacked diagnostics v_constraint = constraint_name;
+      if v_constraint <> 'candy_voucher_org_id_code_key' then
+        raise;
+      end if;
+    end;
+  end loop;
+
+  return jsonb_build_object(
+    'status', 'issued',
+    'voucher_id', v_voucher.id,
+    'code', v_voucher.code,
+    'won_on', v_voucher.won_on
+  );
+end;
+$$;
+
+revoke all on function public.issue_candy_voucher(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.issue_candy_voucher(uuid, uuid) to service_role;
+
+revoke all on function public.issue_candy_voucher(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.issue_candy_voucher(uuid, uuid) to service_role;
+
+-- ------------------------------------------------------------
+-- candy_desk_vouchers: same as 026, plus a prize column for the sheet
+-- ------------------------------------------------------------
+-- The return type changes, so it has to be dropped first.
+
+drop function public.candy_desk_vouchers(uuid);
+
+create function public.candy_desk_vouchers(p_org_id uuid)
+returns table (
+  voucher_id   uuid,
+  code         text,
+  status       candy_voucher_status,
+  issued_at    timestamptz,
+  redeemed_at  timestamptz,
+  player_name  text,
+  player_email text,
+  prize        text
+)
+language sql
+stable
+security definer
+set search_path = public, auth
+as $$
+  select v.id, v.code, v.status, v.issued_at, v.redeemed_at, u.name, a.email::text,
+    case when v.game_id = 'bounty' then 'bounty prize' else 'candy coin' end
+  from candy_voucher v
+  join "user" u on u.id = v.owner_id
+  left join auth.users a on a.id = v.owner_id
+  where v.org_id = p_org_id
+  order by v.issued_at;
+$$;
+
+revoke all on function public.candy_desk_vouchers(uuid) from public, anon, authenticated;
+grant execute on function public.candy_desk_vouchers(uuid) to service_role;
 
 -- ------------------------------------------------------------
 -- accept_bounty: now refuses opted-out targets
@@ -249,7 +515,9 @@ grant execute on function public.accept_bounty(uuid, uuid) to service_role;
 -- catch_bounty: now pays out and raises the target's price
 -- ------------------------------------------------------------
 -- Returns jsonb { status: 'caught' | 'already_caught', hunter_name,
--- question_text, reward, payout, new_price } or { status: 'error', error }.
+-- question_text, reward, payout, new_price[, prize_code] } or
+-- { status: 'error', error }. prize_code is set when this catch took the
+-- target to the prize goal.
 -- reward is the full price split (null when nothing was paid); payout is
 -- each side's half (0 when nothing was paid); new_price is the target's price
 -- after this catch.
@@ -263,6 +531,7 @@ as $$
 declare
   v_bounty bounty%rowtype;
   v_reward integer;
+  v_prize  text;
 begin
   select * into v_bounty from bounty where id = p_bounty_id for update;
 
@@ -297,13 +566,21 @@ begin
 
   update bounty set status = 'caught', caught_at = now(), reward = v_reward where id = p_bounty_id;
 
+  -- Either side may have just reached the prize goal. The hunter finds out on
+  -- their bounties page (it reloads live); the target sees it right here.
+  if v_reward is not null then
+    v_prize := issue_bounty_prize_if_earned(v_bounty.target_id);
+    perform issue_bounty_prize_if_earned(v_bounty.hunter_id);
+  end if;
+
   return jsonb_build_object(
     'status', 'caught',
     'hunter_name', v_bounty.hunter_name,
     'question_text', v_bounty.question_text,
     'reward', v_reward,
     'payout', coalesce(v_reward / 2, 0),
-    'new_price', bounty_price(bounty_paid_catches(v_bounty.target_id))
+    'new_price', bounty_price(bounty_paid_catches(v_bounty.target_id)),
+    'prize_code', v_prize
   );
 end;
 $$;

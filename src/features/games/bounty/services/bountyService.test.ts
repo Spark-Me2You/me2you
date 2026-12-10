@@ -68,8 +68,17 @@ describe('bountyService', () => {
       questionText: 'q?',
       payout: 50,
       newPrice: 250,
+      prizeCode: null,
     })
     expect(supabaseMock.rpc).toHaveBeenCalledWith('catch_bounty', { p_bounty_id: ID })
+  })
+
+  it('passes along a prize code when the catch hit the goal', async () => {
+    supabaseMock.rpc.mockResolvedValue({
+      data: { status: 'caught', hunter_name: 'Hank', question_text: 'q?', reward: 2500, payout: 1250, new_price: 2500, prize_code: 'K7QZ' },
+      error: null,
+    })
+    expect(await bountyService.catchBounty(ID)).toMatchObject({ prizeCode: 'K7QZ' })
   })
 
   it('reports a zero payout when the pair already settled up', async () => {
@@ -81,14 +90,24 @@ describe('bountyService', () => {
   })
 
   it('maps the caller\'s stats', async () => {
-    supabaseMock.rpc.mockResolvedValue({ data: { opt_in: true, price: 250, times_caught: 2, bucks: 75 }, error: null })
-    expect(await bountyService.getMyStats()).toEqual({ optIn: true, price: 250, timesCaught: 2, bucks: 75 })
+    supabaseMock.rpc.mockResolvedValue({
+      data: { opt_in: true, price: 250, times_caught: 2, bucks: 75, goal: 2500, prize: { code: 'K7QZ', status: 'issued' } },
+      error: null,
+    })
+    expect(await bountyService.getMyStats()).toEqual({
+      optIn: true,
+      price: 250,
+      timesCaught: 2,
+      bucks: 75,
+      goal: 2500,
+      prize: { code: 'K7QZ', status: 'issued' },
+    })
     expect(supabaseMock.rpc).toHaveBeenCalledWith('my_bounty_stats')
   })
 
   it('defaults to opted out when stats are empty', async () => {
     supabaseMock.rpc.mockResolvedValue({ data: null, error: null })
-    expect(await bountyService.getMyStats()).toMatchObject({ optIn: false })
+    expect(await bountyService.getMyStats()).toMatchObject({ optIn: false, goal: 2500, prize: null })
   })
 
   it('saves the opt-in setting and throws on failure', async () => {

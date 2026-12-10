@@ -8,7 +8,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { LoadingText } from "@/shared/components/LoadingText";
-import { formatBucks } from "@/features/games/bounty/config/bountyConfig";
+import { BOUNTY_PRIZE_GOAL, formatBucks } from "@/features/games/bounty/config/bountyConfig";
 import { bountyService, type CatchResult } from "@/features/games/bounty/services/bountyService";
 
 export const BountyCatchPage: React.FC = () => {
@@ -55,6 +55,13 @@ export const BountyCatchPage: React.FC = () => {
               your bounty is now <span className="font-western text-[26px] text-wanted-red">{formatBucks(result.newPrice)}</span>
             </span>
           </div>
+          {result.prizeCode && (
+            <div className="flex flex-col gap-1 rounded-[8px] border-[3px] border-solid border-wanted-ink bg-parchment px-4 py-3">
+              <span className="font-western text-[30px] leading-none text-wanted-red">you hit {formatBucks(BOUNTY_PRIZE_GOAL)}!</span>
+              <span className="text-[18px] tracking-[1px]">show this code at the front desk for a prize from spark:</span>
+              <span className="font-mono text-[40px] font-bold tracking-[6px]">{result.prizeCode}</span>
+            </div>
+          )}
           <div className="flex flex-col gap-2 rounded-[8px] border-[3px] border-solid border-wanted-ink bg-parchment px-4 py-3">
             <span className="text-[18px] tracking-[2px] text-wanted-red">they'll ask you:</span>
             <span className="font-averia text-[22px]">{result.questionText}</span>

@@ -139,7 +139,7 @@ Games are registered in `config/gamesConfig.ts` via `GAMES_REGISTRY` — add new
 |---|---|---|
 | `flapflap/` (1P) + `flapflap2p/` (2P) | Arm-flap pose detection (`useArmFlap`) via `usePoseDetection`; 2P assigns players per camera half (`assignPlayers.ts`, `SplitCameraPanel`) | `FlapFlapEngine.ts`, `FlapFlap2PEngine.ts` |
 | `drawit/` | Pinch-to-paint on canvas; daily word prompt | `DrawingCanvas.tsx` |
-| `bounty/` | Cursor clicks only (DOM, no Pixi): a spin reel lands on a random user with a photo, shows a wanted poster + question, and the player accepts with a claim QR. The hunt happens IRL: the target scans the hunter's catch code on `/user/bounties`. Each person's price rises per catch and the hunter and target split it 50/50 as bounty bucks (each pair pays once); being a target is opt-in (sign-up step `BountyOptInStep`, switch in the edit-profile form; everyone starts opted out) (`035_bounty_rewards.sql`) | `BountyGame.tsx`, pure logic in `logic/` |
+| `bounty/` | Cursor clicks only (DOM, no Pixi): a spin reel lands on a random user with a photo, shows a wanted poster + question, and the player accepts with a claim QR. The hunt happens IRL: the target scans the hunter's catch code on `/user/bounties`. Each person's price rises per catch and the hunter and target split it 50/50 as bounty bucks (each pair pays once); being a target is opt-in (sign-up step `BountyOptInStep`, switch in the edit-profile form; everyone starts opted out). Reaching `BOUNTY_PRIZE_GOAL` ($2,500) issues a one-time prize as a `candy_voucher` with `game_id = 'bounty'`, redeemed on the candy desk sheet (`035_bounty_rewards.sql`) | `BountyGame.tsx`, pure logic in `logic/` |
 
 The registry entry for FlapFlap is `components/FlapFlapLauncher`, a 1P/2P mode-select that renders either game.
 
@@ -152,7 +152,7 @@ Game input hooks read from `cursorStateRef` (the live ref from `useCvCursorEnabl
 - `generate-claim-token` / `execute-claim` / `claim-drawing` / `claim-message` — drawing and message claim flows
 - `accept-bounty` — Bounty game: turns a `bounty` claim token into a `bounty` row via `accept_bounty()` (no self-targets, one open bounty per hunter/target pair)
 - `claim-candy-reward` — Gumball Slice wins: issues a candy voucher (1 per user per day) via `issue_candy_voucher()`
-- `candy-desk` — the front-desk Google Sheet's endpoint (shared-secret header, no JWT): lists vouchers and redeems/un-redeems them. Sheet script + setup: `scripts/candy-desk-sheet/`
+- `candy-desk` — the front-desk Google Sheet's endpoint (shared-secret header, no JWT): lists vouchers (candy coins and bounty prizes, told apart by a `prize` column) and redeems/un-redeems them. Sheet script + setup: `scripts/candy-desk-sheet/`
 - `delete-user-account` / `delete-user-images` — account deletion helpers
 
 ### Database (`supabase/migrations/`)

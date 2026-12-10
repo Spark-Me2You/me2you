@@ -33,6 +33,8 @@ export const candyVoucherService = {
     const { data, error } = await supabase
       .from("candy_voucher")
       .select("id, code, status, won_on, issued_at, redeemed_at")
+      // Bounty prizes share this table but live on "my bounties".
+      .neq("game_id", "bounty")
       .order("issued_at", { ascending: false });
 
     if (error) {

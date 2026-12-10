@@ -29,22 +29,63 @@ const META = "text-[16px] tracking-[1px] text-wanted-ink/70 lowercase";
 const Payout: React.FC<{ reward: number | null }> = ({ reward }) =>
   reward ? <span className="text-[20px] tracking-[1px] text-wanted-red">+{formatBucks(reward / 2)}</span> : null;
 
+const Stat: React.FC<{ value: string; label: string }> = ({ value, label }) => (
+  <div className="flex flex-col gap-1">
+    <span className="font-western text-[28px] leading-none text-wanted-red">{value}</span>
+    <span className="text-[15px] tracking-[1px] lowercase">{label}</span>
+  </div>
+);
+
+/** Progress toward the prize, or the prize code once it's won. */
+const PrizeProgress: React.FC<{ stats: BountyStats }> = ({ stats }) => {
+  if (stats.prize) {
+    const redeemed = stats.prize.status === "redeemed";
+    return (
+      <div className="col-span-3 flex flex-col items-center gap-1 border-0 border-t-2 border-dashed border-wanted-ink/40 pt-3">
+        <span className="font-western text-[26px] leading-none text-wanted-red">
+          {redeemed ? "prize claimed 🤠" : `you hit ${formatBucks(stats.goal)}!`}
+        </span>
+        {redeemed ? (
+          <span className="text-[16px] tracking-[1px]">thanks for playing, partner.</span>
+        ) : (
+          <>
+            <span className="text-[16px] tracking-[1px]">show this code at the front desk for a prize from spark:</span>
+            <span className="font-mono text-[36px] font-bold tracking-[6px] text-ink">{stats.prize.code}</span>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const pct = Math.min(100, Math.round((stats.bucks / stats.goal) * 100));
+  return (
+    <div className="col-span-3 flex flex-col gap-1 border-0 border-t-2 border-dashed border-wanted-ink/40 pt-3">
+      <span className="text-[16px] tracking-[1px] lowercase">
+        hit {formatBucks(stats.goal)} to win a prize from spark!
+      </span>
+      <div
+        className="h-4 w-full overflow-hidden rounded-full border-2 border-solid border-wanted-ink bg-white"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={stats.goal}
+        aria-valuenow={stats.bucks}
+        aria-label="bounty bucks toward the prize"
+      >
+        <div className="h-full w-(--pct) bg-wanted-red" style={{ "--pct": `${pct}%` } as React.CSSProperties} />
+      </div>
+      <span className="text-right text-[14px] tracking-[1px] text-wanted-ink/75">
+        {formatBucks(stats.bucks)} / {formatBucks(stats.goal)}
+      </span>
+    </div>
+  );
+};
+
 const StatsCard: React.FC<{ stats: BountyStats }> = ({ stats }) => (
   <div className="mb-6 grid grid-cols-3 gap-2 rounded-[10px] border-[3px] border-solid border-wanted-ink bg-parchment p-3 text-center text-wanted-ink">
-    <div className="flex flex-col gap-1">
-      <span className="font-western text-[28px] leading-none text-wanted-red">{formatBucks(stats.bucks)}</span>
-      <span className="text-[15px] tracking-[1px] lowercase">bounty bucks</span>
-    </div>
-    <div className="flex flex-col gap-1">
-      <span className="font-western text-[28px] leading-none text-wanted-red">
-        {stats.optIn ? formatBucks(stats.price) : "—"}
-      </span>
-      <span className="text-[15px] tracking-[1px] lowercase">{stats.optIn ? "your bounty" : "not wanted"}</span>
-    </div>
-    <div className="flex flex-col gap-1">
-      <span className="font-western text-[28px] leading-none text-wanted-red">{stats.timesCaught}</span>
-      <span className="text-[15px] tracking-[1px] lowercase">times caught</span>
-    </div>
+    <Stat value={formatBucks(stats.bucks)} label="bounty bucks" />
+    <Stat value={stats.optIn ? formatBucks(stats.price) : "—"} label={stats.optIn ? "your bounty" : "not wanted"} />
+    <Stat value={String(stats.timesCaught)} label="times caught" />
+    <PrizeProgress stats={stats} />
   </div>
 );
 

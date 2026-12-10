@@ -2,8 +2,9 @@
  * Candy Desk: Google Apps Script for the front-desk candy sheet.
  *
  * Bound to the staff Google Sheet (Extensions → Apps Script). One row per
- * Gumball Slice candy voucher. Staff change Status to "Redeemed" when they hand
- * over a coin; that's saved to Supabase straight away. Every minute the script
+ * voucher: a Gumball Slice candy coin, or a Bounty prize (the Prize column
+ * says which). Staff change Status to "Redeemed" when they hand it over;
+ * that's saved to Supabase straight away. Every minute the script
  * pulls every voucher from Supabase: new wins are added, rows are corrected
  * from the database, unsaved changes are retried, and rows for deleted
  * accounts are removed.
@@ -24,7 +25,8 @@ const STATUS_LABEL = { issued: STATUS.READY, redeemed: STATUS.REDEEMED, void: ST
 
 // 1-based columns. VOUCHER_ID and SYNCED are hidden: SYNCED is the status
 // Supabase last confirmed, so a Status cell that differs from it is a staff
-// change that hasn't been saved yet.
+// change that hasn't been saved yet. PRIZE came later, so it goes after them
+// rather than shifting the columns of sheets already in use.
 const COL = {
   WON_AT: 1,
   NAME: 2,
@@ -35,9 +37,10 @@ const COL = {
   NOTES: 7,
   VOUCHER_ID: 8,
   SYNCED: 9,
+  PRIZE: 10,
 };
-const NUM_COLS = 9;
-const HEADERS = ['won at', 'name', 'me2you email', 'code', 'status', 'redeemed at', 'notes', 'voucher id', 'synced status'];
+const NUM_COLS = 10;
+const HEADERS = ['won at', 'name', 'me2you email', 'code', 'status', 'redeemed at', 'notes', 'voucher id', 'synced status', 'prize'];
 
 const TIMEZONE = 'America/New_York';
 const DATE_FORMAT = 'ddd mmm d, h:mm am/pm';
@@ -103,6 +106,7 @@ function formatSheet_(sheet) {
   sheet.setColumnWidth(COL.STATUS, 140);
   sheet.setColumnWidth(COL.REDEEMED_AT, 170);
   sheet.setColumnWidth(COL.NOTES, 260);
+  sheet.setColumnWidth(COL.PRIZE, 130);
   sheet.hideColumns(COL.VOUCHER_ID, 2);
 
   const rows = sheet.getMaxRows() - 1;
@@ -110,6 +114,7 @@ function formatSheet_(sheet) {
   sheet.getRange(2, COL.REDEEMED_AT, rows, 1).setNumberFormat(DATE_FORMAT);
   // Plain text, or a code like 2345 would be read as a number.
   sheet.getRange(2, COL.CODE, rows, 1).setNumberFormat('@').setFontFamily('Roboto Mono').setFontWeight('bold');
+  sheet.getRange(2, COL.PRIZE, rows, 1).setFontWeight('bold');
 
   // Staff can only pick these two; the script also writes "Cancelled".
   sheet.getRange(2, COL.STATUS, rows, 1).setDataValidation(
@@ -119,24 +124,24 @@ function formatSheet_(sheet) {
       .build(),
   );
 
-  const body = sheet.getRange(2, 1, rows, COL.NOTES);
+  const body = [sheet.getRange(2, 1, rows, COL.NOTES), sheet.getRange(2, COL.PRIZE, rows, 1)];
   sheet.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule()
       .whenFormulaSatisfied(`=$E2="${STATUS.READY}"`)
       .setBackground('#d9f2d0')
-      .setRanges([body])
+      .setRanges(body)
       .build(),
     SpreadsheetApp.newConditionalFormatRule()
       .whenFormulaSatisfied(`=$E2="${STATUS.REDEEMED}"`)
       .setBackground('#eeeeee')
       .setFontColor('#777777')
-      .setRanges([body])
+      .setRanges(body)
       .build(),
     SpreadsheetApp.newConditionalFormatRule()
       .whenFormulaSatisfied(`=$E2="${STATUS.CANCELLED}"`)
       .setFontColor('#999999')
       .setStrikethrough(true)
-      .setRanges([body])
+      .setRanges(body)
       .build(),
   ]);
 
@@ -331,6 +336,7 @@ function rowFor_(v, notes) {
     notes,
     v.voucher_id,
     label,
+    v.prize || 'candy coin',
   ];
 }
 

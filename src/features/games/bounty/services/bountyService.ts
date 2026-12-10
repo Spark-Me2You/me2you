@@ -8,6 +8,7 @@
 
 import { supabase } from "@/core/supabase/client";
 import { storageService } from "@/core/supabase/storage";
+import { BOUNTY_PRIZE_GOAL } from "../config/bountyConfig";
 
 /**
  * 035_bounty_rewards.sql's functions and the bounty.reward column aren't in
@@ -61,6 +62,8 @@ export type CatchResult =
       payout: number;
       /** The target's price after this catch. */
       newPrice: number;
+      /** Set when this catch took the target to the prize goal: their voucher code. */
+      prizeCode: string | null;
     }
   | { status: "error"; error: string };
 
@@ -73,6 +76,10 @@ export interface BountyStats {
   timesCaught: number;
   /** Bounty bucks earned, as hunter and as target. */
   bucks: number;
+  /** Bucks needed for the prize. */
+  goal: number;
+  /** Their prize voucher, once they've hit the goal. */
+  prize: { code: string; status: "issued" | "redeemed" | "void" } | null;
 }
 
 const COLUMNS =
@@ -152,6 +159,7 @@ export const bountyService = {
       question_text: string;
       payout?: number | null;
       new_price?: number | null;
+      prize_code?: string | null;
     };
     return {
       status: d.status,
@@ -159,6 +167,7 @@ export const bountyService = {
       questionText: d.question_text,
       payout: d.payout ?? 0,
       newPrice: d.new_price ?? 0,
+      prizeCode: d.prize_code ?? null,
     };
   },
 
@@ -169,12 +178,21 @@ export const bountyService = {
       console.error("[bountyService] stats error:", error);
       throw new Error(error.message || "Failed to load bounty stats");
     }
-    const d = (data ?? {}) as { opt_in?: boolean; price?: number; times_caught?: number; bucks?: number };
+    const d = (data ?? {}) as {
+      opt_in?: boolean;
+      price?: number;
+      times_caught?: number;
+      bucks?: number;
+      goal?: number;
+      prize?: BountyStats["prize"];
+    };
     return {
       optIn: d.opt_in ?? false,
       price: d.price ?? 0,
       timesCaught: d.times_caught ?? 0,
       bucks: d.bucks ?? 0,
+      goal: d.goal ?? BOUNTY_PRIZE_GOAL,
+      prize: d.prize ?? null,
     };
   },
 

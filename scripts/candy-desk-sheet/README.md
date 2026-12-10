@@ -4,6 +4,12 @@ The front desk's tool for Gumball Slice candy vouchers: a Google Sheet with one 
 When a student shows their code, staff find the row, change **status** to **Redeemed** and hand
 over a coin for the candy machine. The student's phone ("my candy") updates at the same moment.
 
+The **prize** column (far right) says what to hand over:
+
+- **candy coin**: a Gumball Slice win. Give a coin for the candy machine.
+- **bounty prize**: the student reached $2,500 in bounty bucks in the Bounty game (once per
+  person). Give them the Spark prize. Their code is on their phone under "my bounties".
+
 `Code.gs` is the sheet's Apps Script. It talks to Supabase only through the `candy-desk` edge
 function, using a shared secret.
 
@@ -67,6 +73,10 @@ minute for the row to appear. Then set it to **Redeemed** and watch the phone's 
 
 Paste the new `Code.gs` over the old one and save. Run **Set up / repair sheet** again only if the
 change touches the layout or triggers. It's safe to re-run at any time.
+
+The **prize** column (added with `035_bounty_rewards.sql`) is a layout change: after
+`supabase db push`, paste the new `Code.gs` and run **Set up / repair sheet** once. Either order
+works; until the migration is applied, every row shows **candy coin**.
 
 ## Handing the sheet to a new owner
 

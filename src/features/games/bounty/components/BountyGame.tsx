@@ -11,7 +11,7 @@ import { hubService } from "@/features/hub/services/hubService";
 import { PinnedRegistrationQR } from "@/features/kiosk";
 import { ExitButton, LoadingText } from "@/shared/components";
 import type { GameProps } from "../../types/game";
-import { BOUNTY_CONFIG as C, formatBucks } from "../config/bountyConfig";
+import { BOUNTY_CONFIG as C, BOUNTY_PRIZE_GOAL, formatBucks } from "../config/bountyConfig";
 import { bountyService } from "../services/bountyService";
 import { QUESTION_BANK, type BountyQuestion } from "../config/questionBank";
 import {
@@ -42,6 +42,8 @@ const BIG_BUTTON =
   "cursor-pointer rounded-[14px] border-4 border-solid border-wanted-ink px-[clamp(40px,5vw,80px)] py-[clamp(10px,1.8vh,20px)] font-jersey text-[clamp(32px,5vh,56px)] tracking-brand lowercase shadow-[0_6px_0_rgba(0,0,0,0.35)] transition-transform duration-[120ms] ease-[ease] hover:[transform:scale(1.06)] active:[transform:scale(0.96)]";
 const PRIMARY = `${BIG_BUTTON} bg-wanted-red text-parchment`;
 const SECONDARY = `${BIG_BUTTON} bg-parchment text-wanted-ink`;
+const PRIZE_LINE =
+  "m-0 max-w-[1100px] text-center font-jersey text-[clamp(28px,4.4vh,48px)] tracking-brand text-parchment lowercase [text-shadow:3px_3px_0_var(--color-wanted-ink)]";
 const BODY = "m-0 text-center font-averia text-[clamp(22px,3.4vh,36px)] text-parchment [text-shadow:2px_2px_0_rgba(0,0,0,0.45)]";
 
 export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
@@ -120,6 +122,9 @@ export const BountyGame: React.FC<GameProps> = ({ onExit }) => {
           <h1 className={`${TITLE} text-[clamp(96px,18vh,200px)]`}>Bounty</h1>
           <p className={`${BODY} max-w-[1000px]`}>
             spin the wheel to get your target. find them in person, ask them the question, and have them scan your catch code. you split the reward 50/50, and their bounty goes up.
+          </p>
+          <p className={PRIZE_LINE}>
+            catch outlaws, hit <span className="font-western text-wanted-red [text-shadow:2px_2px_0_var(--color-parchment)]">{formatBucks(BOUNTY_PRIZE_GOAL)}</span> in bounty bucks, and win a prize from spark!
           </p>
           <button className={PRIMARY} onClick={spin}>spin</button>
         </>
