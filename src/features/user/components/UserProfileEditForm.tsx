@@ -8,7 +8,7 @@ import type {
 } from '@/features/profile-editor/types/profileTypes';
 import { DEFAULT_ACCESSORY_SETTINGS } from '@/features/profile-editor/types/profileTypes';
 import { bountyService } from '@/features/games/bounty/services/bountyService';
-import { UserMiiPixiPreview } from './UserMiiPixiPreview';
+import { UserMiiPixiPreview, type PreviewGarment } from './UserMiiPixiPreview';
 import { BountyOptInSwitch } from './BountyOptInSwitch';
 
 const FIELD = 'flex flex-col gap-[6px]';
@@ -41,6 +41,8 @@ interface UserProfileEditFormProps {
   gestureImageUrl?: string | null;
   accessorySettings?: AccessorySettings;
   bobbleheadLandmarks?: AvatarLandmarkPoints | null;
+  /** The clothesline garment the mii wears, if any. */
+  wornGarment?: PreviewGarment | null;
   onSave: (data: UpdateProfileInput) => Promise<void>;
   onCancel: () => void;
   onChangePhoto: () => void;
@@ -55,6 +57,7 @@ export const UserProfileEditForm: React.FC<UserProfileEditFormProps> = ({
   gestureImageUrl = null,
   accessorySettings = DEFAULT_ACCESSORY_SETTINGS,
   bobbleheadLandmarks = null,
+  wornGarment = null,
   onSave,
   onCancel,
   onChangePhoto,
@@ -181,6 +184,7 @@ export const UserProfileEditForm: React.FC<UserProfileEditFormProps> = ({
                   bobbleheadUrl={initialData.bobbleheadUrl}
                   accessorySettings={accessorySettings}
                   landmarks={bobbleheadLandmarks}
+                  garment={wornGarment}
                 />
               )}
             </div>

@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_ACCESSORY_SETTINGS, type ProfileWithImage } from '../types/profileTypes'
+import type { WornGarment } from '@/features/clothesline/types'
 import { profileCache } from './profileCache'
+
+const GARMENT = {
+  id: 'g1',
+  kind: 'bottom',
+  url: 'https://example.test/g1.png',
+  fit: { relativeX: 4, relativeY: -2, scale: 1.2 },
+} as WornGarment
 
 const PROFILE = { profile: { id: 'u1' }, imageUrl: 'https://x/photo?token=1' } as unknown as ProfileWithImage
 
@@ -33,11 +41,22 @@ describe('profileCache', () => {
     expect(profileCache.getProfile('u1')).toBeNull()
   })
 
+  it('tells "wears nothing" apart from "not cached" for the worn garment', () => {
+    expect(profileCache.getWornGarment('u1')).toBeUndefined()
+    profileCache.setWornGarment('u1', null)
+    expect(profileCache.getWornGarment('u1')).toBeNull()
+    profileCache.setWornGarment('u1', GARMENT)
+    expect(profileCache.getWornGarment('u1')).toBe(GARMENT)
+    expect(profileCache.getWornGarment('u2')).toBeUndefined()
+  })
+
   it('clear forgets everything (sign-out)', () => {
     profileCache.setProfile('u1', PROFILE)
     profileCache.setAccessorySettings('u1', DEFAULT_ACCESSORY_SETTINGS)
+    profileCache.setWornGarment('u1', GARMENT)
     profileCache.clear()
     expect(profileCache.getProfile('u1')).toBeNull()
     expect(profileCache.getAccessorySettings('u1')).toBeNull()
+    expect(profileCache.getWornGarment('u1')).toBeUndefined()
   })
 })

@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Application, Assets, Sprite } from "pixi.js";
+import { Application, Assets, Sprite, Texture } from "pixi.js";
 import type { Accessory } from "@/core/auth/AuthContext";
 import type {
   AccessorySettings,
   AvatarLandmarkPoints,
 } from "@/features/profile-editor/types/profileTypes";
 import miiBody from "@/assets/mii_body.png";
+import { getGarmentPlacement, loadGarmentImage } from "@/features/clothesline/utils/garmentPlacement";
+import type { GarmentFit, GarmentKind } from "@/features/clothesline/types";
 import {
   HUB_ACCESSORY_TUNING,
   MII_BODY_SCALE,
@@ -29,10 +31,18 @@ const REQUIRED_LANDMARKS: Array<keyof AvatarLandmarkPoints> = [
   "forehead_top_point",
 ];
 
+export interface PreviewGarment {
+  url: string;
+  kind: GarmentKind;
+  fit: GarmentFit;
+}
+
 export interface UserMiiPixiPreviewProps {
   bobbleheadUrl: string | null;
   accessorySettings: AccessorySettings;
   landmarks: AvatarLandmarkPoints | null;
+  /** A clothesline garment (top or bottom) to draw over the body, where the user placed it. */
+  garment?: PreviewGarment | null;
   className?: string;
   width?: number;
   height?: number;
@@ -42,6 +52,7 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
   bobbleheadUrl,
   accessorySettings,
   landmarks,
+  garment = null,
   className,
   width = 220,
   height = 220,
@@ -51,6 +62,7 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
   const bodyRef = useRef<Sprite | null>(null);
   const faceRef = useRef<Sprite | null>(null);
   const accessoryRef = useRef<Sprite | null>(null);
+  const garmentRef = useRef<Sprite | null>(null);
   const applyLayoutRef = useRef<() => void>(() => {});
   const hasLoadedOnce = useRef(false);
   const [isReady, setIsReady] = useState(false);
@@ -58,6 +70,11 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
   const [renderError, setRenderError] = useState<string | null>(null);
 
   const selectedAccessory = accessorySettings.selected_accessory;
+  const garmentUrl = garment?.url ?? null;
+  const garmentKind = garment?.kind ?? "top";
+  const garmentX = garment?.fit.relativeX ?? 0;
+  const garmentY = garment?.fit.relativeY ?? 0;
+  const garmentScale = garment?.fit.scale ?? 1;
 
   const hasAccessoryLandmarks = useMemo(() => {
     if (!landmarks) return false;
@@ -84,6 +101,22 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
     face.scale.set(MII_FACE_SCALE);
     face.x = centerX + MII_HEAD_OFFSET_X;
     face.y = stageBottomY + MII_HEAD_OFFSET_Y;
+
+    const worn = garmentRef.current;
+    if (worn && worn.texture.width && worn.texture.height) {
+      const placement = getGarmentPlacement(
+        garmentKind,
+        body.width,
+        body.height,
+        worn.texture.width / worn.texture.height,
+        { relativeX: garmentX, relativeY: garmentY, scale: garmentScale },
+      );
+      worn.anchor.set(0.5, 0);
+      worn.width = placement.width;
+      worn.height = placement.height;
+      worn.x = body.x + placement.offsetX;
+      worn.y = body.y - placement.topAboveFeet;
+    }
 
     const accessory = accessoryRef.current;
     if (!accessory || !selectedAccessory || !shouldRenderAccessory) {
@@ -137,6 +170,10 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
     accessorySettings.relative_x,
     accessorySettings.relative_y,
     accessorySettings.scale,
+    garmentKind,
+    garmentScale,
+    garmentX,
+    garmentY,
     height,
     selectedAccessory,
     shouldRenderAccessory,
@@ -184,6 +221,7 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
       bodyRef.current = null;
       faceRef.current = null;
       accessoryRef.current = null;
+      garmentRef.current = null;
       if (appRef.current) {
         appRef.current.destroy({ removeView: true });
         appRef.current = null;
@@ -209,11 +247,17 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
         // and loading the rest after let Pixi draw the body and face at their
         // full image size during the awaits, so picking an accessory made the
         // avatar flash huge and then shrink back.
-        const [bodyTexture, faceTexture, accessoryTexture] = await Promise.all([
+        const [bodyTexture, faceTexture, accessoryTexture, garmentTexture] = await Promise.all([
           Assets.load(miiBody),
           bobbleheadUrl ? Assets.load(bobbleheadUrl) : Promise.resolve(null),
           selectedAccessory && shouldRenderAccessory
             ? Assets.load(ACCESSORY_TEXTURES[selectedAccessory])
+            : Promise.resolve(null),
+          // A garment that fails to load shouldn't take the whole preview down.
+          garmentUrl
+            ? loadGarmentImage(garmentUrl)
+                .then((image) => Texture.from(image))
+                .catch(() => null)
             : Promise.resolve(null),
         ]);
         if (cancelled || !appRef.current) return;
@@ -226,6 +270,10 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
 
         app.stage.removeChildren();
         app.stage.addChild(bodySprite);
+        const garmentSprite = garmentTexture ? new Sprite(garmentTexture) : null;
+        // Over the body, under the face.
+        if (garmentSprite) app.stage.addChild(garmentSprite);
+        garmentRef.current = garmentSprite;
         if (faceSprite) app.stage.addChild(faceSprite);
         if (accessorySprite) app.stage.addChild(accessorySprite);
         bodyRef.current = bodySprite;
@@ -253,6 +301,7 @@ export const UserMiiPixiPreview: React.FC<UserMiiPixiPreviewProps> = ({
     isReady,
     selectedAccessory,
     shouldRenderAccessory,
+    garmentUrl,
   ]);
 
   useEffect(() => {
