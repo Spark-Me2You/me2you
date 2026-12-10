@@ -123,7 +123,7 @@ BrowserRouter
 | `discovery/` | Kiosk mode: gesture-based random profile reveal |
 | `hub/` | Kiosk mode: browsable profile network rendered with PixiJS (`PixiHub.tsx`) across five rooms joined by doors, with walker collision and a paired-interaction scheduler (see `docs/HUB.md`); `hubService.ts`, `croppedImageService.ts`, `hubRealtimeService.ts` |
 | `games/` | Kiosk mode: mini-games (see Games section below) |
-| `clothesline/` | Kiosk mode, opened from the hub's main room: photo booth that cuts a visitor's clothes out of a photo (MediaPipe segmentation; face, hair and skin never leave the browser) and hangs them on a community line. Garments can be dragged along the line, claimed by QR and worn on a mii; the hub shows a few. Storage goes through `clotheslineStore` (Supabase `garments` table and bucket, migration 034). See `docs/CLOTHESLINE.md` |
+| `clothesline/` | Kiosk mode, opened from the hub's left meeting room: photo booth that cuts a visitor's clothes out of a photo (MediaPipe segmentation; face, hair and skin never leave the browser) and hangs them on a community line. Garments can be dragged along the line, claimed by QR and worn on a mii; the hub shows a few. Storage goes through `clotheslineStore` (Supabase `garments` table and bucket, migration 034). See `docs/CLOTHESLINE.md` |
 | `registration/` | Mobile: new user sign-up with QR-code entry; `faceCropService.ts` runs MediaPipe face detection to produce cropped avatar images |
 | `profile-editor/` | Mobile: edit profile, retake photo, manage accessories; `accessoryService.ts`, `profileService.ts` |
 | `user/` | Mobile: `UserProfileView`, `UserGalleryPage`, `UserGameScoresPage`, `CustomizeAvatarView` |
